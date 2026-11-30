@@ -1,0 +1,2609 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StemForge Studio — HTDemucs AI Vocal Remover &amp; FL Studio Exporter</title>
+
+  <!-- Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            fl: {
+              bg: '#0c0e13',
+              panel: '#141821',
+              surface: '#191f2b',
+              border: '#242b3a',
+              orange: '#ff7a18',
+              teal: '#00d2ff',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- JSZip for bundling FL Studio Stem Packs -->
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+
+  <style>
+    body {
+      background-color: #0c0e13;
+      color: #e6eaf2;
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Vertical FL-style Mixer Faders */
+    .fader-wrap {
+      position: relative;
+      height: 158px;
+      width: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    input[type="range"].vertical-fader {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 146px;
+      height: 6px;
+      background: #0a0c10;
+      border: 1px solid #262e40;
+      border-radius: 9999px;
+      transform: rotate(-90deg);
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"].vertical-fader::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 14px;
+      border-radius: 4px;
+      background: linear-gradient(180deg, #434e67 0%, #242b3a 50%, #171c26 100%);
+      border: 1px solid #606e8c;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.75);
+      cursor: ns-resize;
+    }
+    input[type="range"].vertical-fader.fader-orange::-webkit-slider-thumb {
+      border-color: #ff7a18;
+      box-shadow: 0 0 8px rgba(255, 122, 24, 0.45);
+    }
+    input[type="range"].vertical-fader.fader-amber::-webkit-slider-thumb {
+      border-color: #f59e0b;
+      box-shadow: 0 0 8px rgba(245, 158, 11, 0.45);
+    }
+    input[type="range"].vertical-fader.fader-teal::-webkit-slider-thumb {
+      border-color: #00d2ff;
+      box-shadow: 0 0 8px rgba(0, 210, 255, 0.45);
+    }
+    input[type="range"].vertical-fader.fader-rose::-webkit-slider-thumb {
+      border-color: #fb7185;
+      box-shadow: 0 0 8px rgba(251, 113, 133, 0.45);
+    }
+    input[type="range"].vertical-fader::-moz-range-thumb {
+      width: 24px;
+      height: 14px;
+      border-radius: 4px;
+      background: #2b3346;
+      border: 1px solid #ff7a18;
+      cursor: ns-resize;
+    }
+
+    /* Scrollbars */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0c0e13;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #242b3a;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #364158;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-[#0c0e13] text-slate-100 antialiased selection:bg-[#ff7a18]/30 selection:text-white">
+
+  <!-- ==================== TOP STUDIO BAR ==================== -->
+  <header class="sticky top-0 z-30 border-b border-[#242b3a] bg-[#0c0e13]/95 backdrop-blur-md">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <!-- Brand -->
+      <div class="flex items-center gap-3">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#ff7a18] to-[#e84e00] shadow-lg shadow-[#ff7a18]/25">
+          <svg class="h-6 w-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 12h3l2-7 3 14 3-10 2 5h7" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg font-extrabold tracking-tight text-white sm:text-xl">
+              StemForge <span class="text-[#ff7a18]">Studio</span>
+            </h1>
+            <span class="rounded-md border border-[#00d2ff]/40 bg-[#00d2ff]/10 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#00d2ff]">
+              HTDemucs AI
+            </span>
+          </div>
+          <p class="text-xs text-slate-400">Meta Hybrid Transformer 4-Stem AI Separator &amp; FL Studio Exporter</p>
+        </div>
+      </div>
+
+      <!-- Right Controls: Hardware Badge + Demo Track -->
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <!-- WebGPU / WASM Hardware Badge -->
+        <button id="engineSettingsBtn" type="button" class="flex items-center gap-2 rounded-xl border border-[#242b3a] bg-[#141821] px-3 py-2 text-xs font-semibold text-slate-200 transition hover:border-[#00d2ff]/60 hover:bg-[#191f2b]">
+          <span id="hwDot" class="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
+          <span id="hwBadgeText">Detecting GPU...</span>
+          <svg class="h-3.5 w-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+        </button>
+
+        <!-- Synthesize Demo Track -->
+        <button id="demoTrackBtn" type="button" class="flex items-center gap-1.5 rounded-xl border border-[#ff7a18]/40 bg-[#ff7a18]/15 px-3.5 py-2 text-xs font-bold text-[#ff7a18] transition hover:bg-[#ff7a18]/25 active:scale-95">
+          <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z" />
+          </svg>
+          Load Demo Track
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN WORKSPACE ==================== -->
+  <main class="mx-auto max-w-7xl space-y-5 px-4 py-5 sm:px-6">
+
+    <!-- SECTION 1: UPLOAD & AI SEPARATION LAUNCHER -->
+    <section class="grid grid-cols-1 gap-4 lg:grid-cols-12">
+      <!-- Audio Upload Dropzone -->
+      <div id="dropZone" class="group relative flex cursor-pointer flex-col justify-center rounded-2xl border-2 border-dashed border-[#242b3a] bg-[#141821] p-5 transition hover:border-[#ff7a18]/70 hover:bg-[#181e2a] lg:col-span-7">
+        <input id="fileInput" type="file" accept=".mp3,.wav,.flac,.ogg,.m4a,audio/*" class="hidden" />
+        <div class="flex flex-col items-center gap-3 text-center sm:flex-row sm:gap-4 sm:text-left">
+          <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[#242b3a] bg-[#0c0e13] text-[#00d2ff] transition group-hover:border-[#ff7a18]/50 group-hover:text-[#ff7a18]">
+            <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="17 8 12 3 7 8" />
+              <line x1="12" y1="3" x2="12" y2="15" />
+            </svg>
+          </div>
+          <div class="min-w-0 flex-1">
+            <p class="text-sm font-semibold text-white">
+              Drop any song here or <span class="text-[#ff7a18] underline decoration-[#ff7a18]/40 underline-offset-2">browse audio</span>
+            </p>
+            <p class="mt-0.5 text-xs text-slate-400">
+              MP3, WAV, FLAC, OGG, M4A &bull; Auto-resampled to 44.1 kHz Stereo for HTDemucs AI
+            </p>
+          </div>
+        </div>
+
+        <!-- Loaded File Info Strip -->
+        <div id="loadedFileStrip" class="mt-3.5 hidden items-center justify-between gap-2 rounded-xl border border-[#242b3a] bg-[#0c0e13] px-3.5 py-2 text-xs">
+          <div class="flex min-w-0 items-center gap-2">
+            <span id="trackStatusDot" class="h-2 w-2 shrink-0 rounded-full bg-amber-400"></span>
+            <span id="trackNameDisplay" class="truncate font-mono font-semibold text-slate-100">No track loaded</span>
+          </div>
+          <span id="trackMetaDisplay" class="shrink-0 font-mono text-[11px] text-slate-400">--</span>
+        </div>
+      </div>
+
+      <!-- AI Separation Action Card -->
+      <div class="flex flex-col justify-between gap-3 rounded-2xl border border-[#242b3a] bg-[#141821] p-5 lg:col-span-5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Neural Stem Separation</span>
+          <span id="modelCachePill" class="rounded-md border border-[#242b3a] bg-[#0c0e13] px-2 py-0.5 font-mono text-[10px] font-semibold text-slate-400">
+            Checking cache...
+          </span>
+        </div>
+
+        <!-- Primary Run HTDemucs AI Button -->
+        <button id="separateBtn" type="button" disabled class="flex w-full items-center justify-center gap-2.5 rounded-xl bg-gradient-to-r from-[#ff7a18] to-[#ff9838] px-4 py-3 text-sm font-extrabold text-[#0c0e13] shadow-lg shadow-[#ff7a18]/25 transition hover:brightness-110 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+          </svg>
+          <span id="separateBtnText">Separate Stems with HTDemucs AI</span>
+        </button>
+
+        <!-- BPM Readout + Override -->
+        <div class="flex items-center justify-between rounded-xl border border-[#242b3a] bg-[#0c0e13] px-3.5 py-2">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-semibold text-slate-400">Project BPM</span>
+            <span id="bpmSourceTag" class="rounded bg-[#00d2ff]/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#00d2ff]">AUTO</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <input id="bpmInput" type="number" min="50" max="220" step="0.1" value="124" class="w-20 rounded-lg border border-[#242b3a] bg-[#141821] px-2 py-1 text-right font-mono text-sm font-bold text-[#ff7a18] outline-none focus:border-[#ff7a18]" />
+            <span class="font-mono text-xs text-slate-400">BPM</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: AI PROCESSING PROGRESS & LIVE LOG DRAWER -->
+    <section id="aiProgressPanel" class="hidden rounded-2xl border border-[#00d2ff]/40 bg-[#141821] p-5 shadow-xl shadow-black/30">
+      <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <span id="aiSpinner" class="h-3 w-3 animate-ping rounded-full bg-[#00d2ff]"></span>
+          <h2 id="aiProgressHeading" class="text-sm font-bold text-white">Running HTDemucs Neural Network...</h2>
+        </div>
+        <div class="flex items-center gap-3 font-mono text-xs text-slate-400">
+          <span id="aiElapsedText">Elapsed: 00:00</span>
+          <span class="text-slate-600">|</span>
+          <span id="aiEtaText" class="text-[#00d2ff]">ETA: --</span>
+          <button id="toggleLogsBtn" type="button" class="rounded-lg border border-[#242b3a] bg-[#0c0e13] px-2.5 py-1 text-[11px] font-semibold text-slate-300 transition hover:border-slate-500 hover:text-white">
+            Logs
+          </button>
+        </div>
+      </div>
+
+      <!-- Two-Phase Progress Bars -->
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <!-- Phase 1: Model Download / Cache -->
+        <div class="rounded-xl border border-[#242b3a] bg-[#0c0e13] p-3.5">
+          <div class="mb-1.5 flex items-center justify-between text-xs">
+            <span class="font-semibold text-slate-200">Phase 1: HTDemucs Model (~172 MB)</span>
+            <span id="phase1Text" class="font-mono text-[11px] text-[#00d2ff]">Waiting...</span>
+          </div>
+          <div class="h-2.5 w-full overflow-hidden rounded-full bg-[#1a202e]">
+            <div id="phase1Bar" class="h-full w-0 rounded-full bg-gradient-to-r from-[#00d2ff] to-emerald-400 transition-all duration-200"></div>
+          </div>
+        </div>
+
+        <!-- Phase 2: Segment Separation -->
+        <div class="rounded-xl border border-[#242b3a] bg-[#0c0e13] p-3.5">
+          <div class="mb-1.5 flex items-center justify-between text-xs">
+            <span class="font-semibold text-slate-200">Phase 2: 4-Stem Neural Inference</span>
+            <span id="phase2Text" class="font-mono text-[11px] text-[#ff7a18]">0%</span>
+          </div>
+          <div class="h-2.5 w-full overflow-hidden rounded-full bg-[#1a202e]">
+            <div id="phase2Bar" class="h-full w-0 rounded-full bg-gradient-to-r from-[#ff7a18] to-amber-400 transition-all duration-200"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Console Drawer -->
+      <div id="logDrawer" class="mt-3.5 hidden rounded-xl border border-[#242b3a] bg-[#080a0e] p-3">
+        <div class="mb-1.5 flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-slate-500">
+          <span>Demucs Runtime Console (Init &bull; Segment &bull; Inference &bull; PostProcess)</span>
+          <button id="clearLogsBtn" type="button" class="text-slate-400 hover:text-white">Clear</button>
+        </div>
+        <div id="logOutput" class="max-h-40 space-y-1 overflow-y-auto font-mono text-[11px] leading-relaxed text-slate-300"></div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: DAW TRANSPORT, WAVEFORM & FFT SPECTRUM -->
+    <section class="rounded-2xl border border-[#242b3a] bg-[#141821] p-4 sm:p-5">
+      <!-- Transport & Monitoring Mode -->
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <button id="playPauseBtn" type="button" disabled class="flex h-10 w-10 items-center justify-center rounded-xl bg-[#ff7a18] text-[#0c0e13] shadow-md shadow-[#ff7a18]/25 transition hover:brightness-110 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40" title="Play / Pause (Space)">
+            <svg id="playIcon" class="h-5 w-5 translate-x-0.5" viewBox="0 0 24 24" fill="currentColor">
+              <polygon points="5 3 19 12 5 21 5 3" />
+            </svg>
+            <svg id="pauseIcon" class="hidden h-5 w-5" viewBox="0 0 24 24" fill="currentColor">
+              <rect x="6" y="4" width="4" height="16" rx="1" />
+              <rect x="14" y="4" width="4" height="16" rx="1" />
+            </svg>
+          </button>
+
+          <button id="stopBtn" type="button" disabled class="flex h-10 w-10 items-center justify-center rounded-xl border border-[#242b3a] bg-[#0c0e13] text-slate-300 transition hover:border-slate-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-40" title="Stop">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
+              <rect x="5" y="5" width="14" height="14" rx="2" />
+            </svg>
+          </button>
+
+          <button id="loopBtn" type="button" class="flex h-10 items-center gap-1.5 rounded-xl border border-[#00d2ff]/50 bg-[#00d2ff]/10 px-3 text-xs font-bold text-[#00d2ff] transition hover:bg-[#00d2ff]/20">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="17 1 21 5 17 9" />
+              <path d="M3 11V9a4 4 0 0 1 4-4h14" />
+              <polyline points="7 23 3 19 7 15" />
+              <path d="M21 13v2a4 4 0 0 1-4 4H3" />
+            </svg>
+            <span>LOOP</span>
+          </button>
+
+          <span id="playbackSourceBadge" class="hidden rounded-lg border border-[#242b3a] bg-[#0c0e13] px-2.5 py-1.5 font-mono text-[11px] font-semibold text-slate-300 sm:inline-block">
+            Idle
+          </span>
+        </div>
+
+        <!-- Digital Timecode -->
+        <div class="flex items-center gap-2 rounded-xl border border-[#242b3a] bg-[#0c0e13] px-3.5 py-2 font-mono text-sm">
+          <span id="currentTimeDisplay" class="font-bold text-[#00d2ff]">00:00.0</span>
+          <span class="text-slate-600">/</span>
+          <span id="totalTimeDisplay" class="text-slate-400">00:00.0</span>
+        </div>
+      </div>
+
+      <!-- Waveform + FFT Canvases -->
+      <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <div class="relative overflow-hidden rounded-xl border border-[#242b3a] bg-[#0c0e13] lg:col-span-8">
+          <div class="pointer-events-none absolute left-3 top-2 z-10">
+            <span class="rounded bg-[#141821]/90 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+              Timeline Waveform &bull; Click / Drag to Seek
+            </span>
+          </div>
+          <div id="waveformContainer" class="h-32 w-full sm:h-36">
+            <canvas id="waveformCanvas" class="block h-full w-full cursor-pointer"></canvas>
+          </div>
+        </div>
+
+        <div class="relative overflow-hidden rounded-xl border border-[#242b3a] bg-[#0c0e13] lg:col-span-4">
+          <div class="pointer-events-none absolute left-3 top-2 z-10">
+            <span class="rounded bg-[#141821]/90 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#00d2ff]">
+              Real-Time FFT Spectrum
+            </span>
+          </div>
+          <div id="spectrumContainer" class="h-32 w-full sm:h-36">
+            <canvas id="spectrumCanvas" class="block h-full w-full"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: DISTORTION-FREE 4-STEM AI MIXER -->
+    <section class="rounded-2xl border border-[#242b3a] bg-[#141821] p-5">
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="text-sm font-bold uppercase tracking-wider text-white">4-Stem AI Mixer</h2>
+            <span id="stemsReadyTag" class="rounded-md border border-[#242b3a] bg-[#0c0e13] px-2 py-0.5 font-mono text-[10px] font-semibold text-slate-400">
+              Awaiting AI Separation
+            </span>
+          </div>
+          <p class="mt-0.5 text-xs text-slate-400">Phase-accurate HTDemucs stems with soft-limiting &amp; stereo VU metering</p>
+        </div>
+
+        <!-- One-Click Mixer Presets -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="presetInstBtn" type="button" disabled class="rounded-lg border border-[#ff7a18]/50 bg-[#ff7a18]/15 px-3 py-1.5 text-xs font-bold text-[#ff7a18] transition hover:bg-[#ff7a18]/25 disabled:cursor-not-allowed disabled:opacity-40">
+            Instrumental Only
+          </button>
+          <button id="presetAcapellaBtn" type="button" disabled class="rounded-lg border border-rose-400/50 bg-rose-500/15 px-3 py-1.5 text-xs font-bold text-rose-300 transition hover:bg-rose-500/25 disabled:cursor-not-allowed disabled:opacity-40">
+            Acapella Only
+          </button>
+          <button id="presetFullBtn" type="button" disabled class="rounded-lg border border-[#00d2ff]/50 bg-[#00d2ff]/15 px-3 py-1.5 text-xs font-bold text-[#00d2ff] transition hover:bg-[#00d2ff]/25 disabled:cursor-not-allowed disabled:opacity-40">
+            Full Mix (Original)
+          </button>
+          <button id="presetDrumsBassBtn" type="button" disabled class="rounded-lg border border-amber-400/50 bg-amber-500/15 px-3 py-1.5 text-xs font-bold text-amber-300 transition hover:bg-amber-500/25 disabled:cursor-not-allowed disabled:opacity-40">
+            Drums + Bass
+          </button>
+        </div>
+      </div>
+
+      <!-- 4 Mixer Channels -->
+      <div class="grid grid-cols-2 gap-3.5 sm:grid-cols-4">
+        <!-- Stem 1: Drums -->
+        <div class="flex flex-col items-center rounded-xl border border-[#242b3a] bg-[#0c0e13] p-3.5">
+          <div class="mb-2 flex w-full items-center justify-between">
+            <div>
+              <div class="text-xs font-extrabold uppercase tracking-wide text-[#ff7a18]">01 Drums</div>
+              <div class="text-[10px] text-slate-500">Kicks, Snares, Hats</div>
+            </div>
+            <button id="dl-drums" type="button" disabled title="Download Drums WAV" class="rounded-lg border border-[#242b3a] bg-[#141821] p-1.5 text-slate-400 transition hover:border-[#ff7a18] hover:text-[#ff7a18] disabled:cursor-not-allowed disabled:opacity-30">
+              <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+            </button>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="fader-wrap">
+              <input id="fader-drums" type="range" min="0" max="125" value="100" class="vertical-fader fader-orange" />
+            </div>
+            <!-- Stereo VU Meters (L & R) -->
+            <div class="flex gap-1">
+              <div class="relative h-36 w-2.5 overflow-hidden rounded-full border border-[#242b3a] bg-[#141821]">
+                <div id="vu-drums-l" class="absolute bottom-0 left-0 right-0 h-0 rounded-full bg-gradient-to-t from-emerald-500 via-amber-400 to-rose-500 transition-[height] duration-75"></div>
+              </div>
+              <div class="relative h-36 w-2.5 overflow-hidden rounded-full border border-[#242b3a] bg-[#141821]">
+                <div id="vu-drums-r" class="absolute bottom-0 left-0 right-0 h-0 rounded-full bg-gradient-to-t from-emerald-500 via-amber-400 to-rose-500 transition-[height] duration-75"></div>
+              </div>
+            </div>
+          </div>
+          <span id="val-drums" class="mt-2 font-mono text-xs font-semibold text-slate-300">100%</span>
+          <div class="mt-2.5 flex w-full gap-1.5">
+            <button id="mute-drums" type="button" class="flex-1 rounded-md border border-[#242b3a] bg-[#141821] py-1 font-mono text-[11px] font-bold text-slate-400 transition hover:text-white">M</button>
+            <button id="solo-drums" type="button" class="flex-1 rounded-md border border-[#242b3a] bg-[#141821] py-1 font-mono text-[11px] font-bold text-slate-400 transition hover:text-white">S</button>
+          </div>
+        </div>
+
+        <!-- Stem 2: Bass -->
+        <div class="flex flex-col items-center rounded-xl border border-[#242b3a] bg-[#0c0e13] p-3.5">
+          <div class="mb-2 flex w-full items-center justify-between">
+            <div>
+              <div class="text-xs font-extrabold uppercase tracking-wide text-amber-400">02 Bass</div>
+              <div class="text-[10px] text-slate-500">808s, Sub, Bassline</div>
+            </div>
+            <button id="dl-bass" type="button" disabled title="Download Bass WAV" class="rounded-lg border border-[#242b3a] bg-[#141821] p-1.5 text-slate-400 transition hover:border-amber-400 hover:text-amber-400 disabled:cursor-not-allowed disabled:opacity-30">
+              <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+            </button>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="fader-wrap">
+              <input id="fader-bass" type="range" min="0" max="125" value="100" class="vertical-fader fader-amber" />
+            </div>
+            <div class="flex gap-1">
+              <div class="relative h-36 w-2.5 overflow-hidden rounded-full border border-[#242b3a] bg-[#141821]">
+                <div id="vu-bass-l" class="absolute bottom-0 left-0 right-0 h-0 rounded-full bg-gradient-to-t from-emerald-500 via-amber-400 to-rose-500 transition-[height] duration-75"></div>
+              </div>
+              <div class="relative h-36 w-2.5 overflow-hidden rounded-full border border-[#242b3a] bg-[#141821]">
+                <div id="vu-bass-r" class="absolute bottom-0 left-0 right-0 h-0 rounded-full bg-gradient-to-t from-emerald-500 via-amber-400 to-rose-500 transition-[height] duration-75"></div>
+              </div>
+            </div>
+          </div>
+          <span id="val-bass" class="mt-2 font-mono text-xs font-semibold text-slate-300">100%</span>
+          <div class="mt-2.5 flex w-full gap-1.5">
+            <button id="mute-bass" type="button" class="flex-1 rounded-md border border-[#242b3a] bg-[#141821] py-1 font-mono text-[11px] font-bold text-slate-400 transition hover:text-white">M</button>
+            <button id="solo-bass" type="button" class="flex-1 rounded-md border border-[#242b3a] bg-[#141821] py-1 font-mono text-[11px] font-bold text-slate-400 transition hover:text-white">S</button>
+          </div>
+        </div>
+
+        <!-- Stem 3: Other (Instruments/Synths/Guitars) -->
+        <div class="flex flex-col items-center rounded-xl border border-[#242b3a] bg-[#0c0e13] p-3.5">
+          <div class="mb-2 flex w-full items-center justify-between">
+            <div>
+              <div class="text-xs font-extrabold uppercase tracking-wide text-[#00d2ff]">03 Other</div>
+              <div class="text-[10px] text-slate-500">Synths, Keys, Guitars</div>
+            </div>
+            <button id="dl-other" type="button" disabled title="Download Other Instruments WAV" class="rounded-lg border border-[#242b3a] bg-[#141821] p-1.5 text-slate-400 transition hover:border-[#00d2ff] hover:text-[#00d2ff] disabled:cursor-not-allowed disabled:opacity-30">
+              <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+            </button>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="fader-wrap">
+              <input id="fader-other" type="range" min="0" max="125" value="100" class="vertical-fader fader-teal" />
+            </div>
+            <div class="flex gap-1">
+              <div class="relative h-36 w-2.5 overflow-hidden rounded-full border border-[#242b3a] bg-[#141821]">
+                <div id="vu-other-l" class="absolute bottom-0 left-0 right-0 h-0 rounded-full bg-gradient-to-t from-cyan-500 via-sky-400 to-rose-500 transition-[height] duration-75"></div>
+              </div>
+              <div class="relative h-36 w-2.5 overflow-hidden rounded-full border border-[#242b3a] bg-[#141821]">
+                <div id="vu-other-r" class="absolute bottom-0 left-0 right-0 h-0 rounded-full bg-gradient-to-t from-cyan-500 via-sky-400 to-rose-500 transition-[height] duration-75"></div>
+              </div>
+            </div>
+          </div>
+          <span id="val-other" class="mt-2 font-mono text-xs font-semibold text-slate-300">100%</span>
+          <div class="mt-2.5 flex w-full gap-1.5">
+            <button id="mute-other" type="button" class="flex-1 rounded-md border border-[#242b3a] bg-[#141821] py-1 font-mono text-[11px] font-bold text-slate-400 transition hover:text-white">M</button>
+            <button id="solo-other" type="button" class="flex-1 rounded-md border border-[#242b3a] bg-[#141821] py-1 font-mono text-[11px] font-bold text-slate-400 transition hover:text-white">S</button>
+          </div>
+        </div>
+
+        <!-- Stem 4: Vocals (Defaults to MUTED after AI separation) -->
+        <div class="flex flex-col items-center rounded-xl border border-[#242b3a] bg-[#0c0e13] p-3.5">
+          <div class="mb-2 flex w-full items-center justify-between">
+            <div>
+              <div class="text-xs font-extrabold uppercase tracking-wide text-rose-400">04 Vocals</div>
+              <div class="text-[10px] text-slate-500">Lead, Speech, Harmony</div>
+            </div>
+            <button id="dl-vocals" type="button" disabled title="Download Isolated Vocals WAV" class="rounded-lg border border-[#242b3a] bg-[#141821] p-1.5 text-slate-400 transition hover:border-rose-400 hover:text-rose-400 disabled:cursor-not-allowed disabled:opacity-30">
+              <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+            </button>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="fader-wrap">
+              <input id="fader-vocals" type="range" min="0" max="125" value="0" class="vertical-fader fader-rose" />
+            </div>
+            <div class="flex gap-1">
+              <div class="relative h-36 w-2.5 overflow-hidden rounded-full border border-[#242b3a] bg-[#141821]">
+                <div id="vu-vocals-l" class="absolute bottom-0 left-0 right-0 h-0 rounded-full bg-gradient-to-t from-rose-500 via-pink-400 to-amber-300 transition-[height] duration-75"></div>
+              </div>
+              <div class="relative h-36 w-2.5 overflow-hidden rounded-full border border-[#242b3a] bg-[#141821]">
+                <div id="vu-vocals-r" class="absolute bottom-0 left-0 right-0 h-0 rounded-full bg-gradient-to-t from-rose-500 via-pink-400 to-amber-300 transition-[height] duration-75"></div>
+              </div>
+            </div>
+          </div>
+          <span id="val-vocals" class="mt-2 font-mono text-xs font-semibold text-slate-300">0%</span>
+          <div class="mt-2.5 flex w-full gap-1.5">
+            <button id="mute-vocals" type="button" class="flex-1 rounded-md border border-rose-500/70 bg-rose-500/20 py-1 font-mono text-[11px] font-bold text-rose-400 transition">M</button>
+            <button id="solo-vocals" type="button" class="flex-1 rounded-md border border-[#242b3a] bg-[#141821] py-1 font-mono text-[11px] font-bold text-slate-400 transition hover:text-white">S</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 5: FL STUDIO DAW EXPORT SUITE & IMPORT WORKFLOW -->
+    <section class="grid grid-cols-1 gap-5 lg:grid-cols-12">
+      <!-- Export Actions -->
+      <div class="rounded-2xl border border-[#242b3a] bg-[#141821] p-5 lg:col-span-7">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold uppercase tracking-wider text-white">FL Studio DAW Export Suite</h2>
+            <p class="text-xs text-slate-400">44.1 kHz Stereo PCM WAV &amp; Tempo-Synced MIDI</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <!-- Bit Depth Selector -->
+            <div class="flex rounded-lg border border-[#242b3a] bg-[#0c0e13] p-0.5 font-mono text-[11px]">
+              <button id="bit16Btn" type="button" class="rounded-md bg-[#ff7a18] px-2 py-1 font-bold text-[#0c0e13] transition">16-bit</button>
+              <button id="bit24Btn" type="button" class="rounded-md px-2 py-1 font-semibold text-slate-400 transition hover:text-white">24-bit</button>
+            </div>
+            <span id="exportBusyBadge" class="hidden items-center gap-1.5 rounded-lg border border-[#00d2ff]/40 bg-[#00d2ff]/10 px-2.5 py-1 font-mono text-[11px] font-semibold text-[#00d2ff]">
+              <span class="h-2 w-2 animate-ping rounded-full bg-[#00d2ff]"></span>
+              <span id="exportBusyText">Exporting...</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <!-- Export 1: Clean Instrumental WAV -->
+          <button id="exportInstBtn" type="button" disabled class="flex flex-col items-start justify-between rounded-xl border border-[#ff7a18]/40 bg-gradient-to-b from-[#ff7a18]/15 to-[#0c0e13] p-4 text-left transition hover:border-[#ff7a18] hover:from-[#ff7a18]/25 disabled:cursor-not-allowed disabled:opacity-40">
+            <div class="mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-[#ff7a18] text-[#0c0e13] shadow-md shadow-[#ff7a18]/25">
+              <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+            </div>
+            <div>
+              <div class="text-sm font-bold text-white">Clean Instrumental</div>
+              <div id="instFormatSub" class="mt-0.5 font-mono text-[11px] text-[#ff7a18]">16-bit PCM .WAV</div>
+              <p class="mt-1.5 text-[11px] leading-relaxed text-slate-400">Distortion-free Drums + Bass + Other mix (peak-limited).</p>
+            </div>
+          </button>
+
+          <!-- Export 2: FL Studio Stem Pack (.ZIP) -->
+          <button id="exportZipBtn" type="button" disabled class="flex flex-col items-start justify-between rounded-xl border border-[#00d2ff]/40 bg-gradient-to-b from-[#00d2ff]/12 to-[#0c0e13] p-4 text-left transition hover:border-[#00d2ff] hover:from-[#00d2ff]/22 disabled:cursor-not-allowed disabled:opacity-40">
+            <div class="mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-[#00d2ff] text-[#0c0e13] shadow-md shadow-[#00d2ff]/25">
+              <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+                <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+                <line x1="12" y1="22.08" x2="12" y2="12" />
+              </svg>
+            </div>
+            <div>
+              <div class="text-sm font-bold text-white">FL Studio Stem Pack</div>
+              <div class="mt-0.5 font-mono text-[11px] text-[#00d2ff]">5x Synced WAVs (.ZIP)</div>
+              <p class="mt-1.5 text-[11px] leading-relaxed text-slate-400">All 4 stems + Instrumental + FL Studio README.</p>
+            </div>
+          </button>
+
+          <!-- Export 3: Tempo-Embedded MIDI -->
+          <button id="exportMidiBtn" type="button" disabled class="flex flex-col items-start justify-between rounded-xl border border-[#242b3a] bg-[#0c0e13] p-4 text-left transition hover:border-emerald-400/70 hover:bg-[#121922] disabled:cursor-not-allowed disabled:opacity-40">
+            <div class="mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-400 text-[#0c0e13] shadow-md shadow-emerald-400/20">
+              <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="4" width="20" height="16" rx="2" />
+                <line x1="6" y1="4" x2="6" y2="13" />
+                <line x1="10" y1="4" x2="10" y2="13" />
+                <line x1="14" y1="4" x2="14" y2="13" />
+                <line x1="18" y1="4" x2="18" y2="13" />
+              </svg>
+            </div>
+            <div>
+              <div class="text-sm font-bold text-white">Export Melody MIDI</div>
+              <div class="mt-0.5 font-mono text-[11px] text-emerald-400">Standard .MID File</div>
+              <p class="mt-1.5 text-[11px] leading-relaxed text-slate-400">Tracked from AI Vocals stem with BPM meta-event.</p>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- FL Studio Import Guide -->
+      <div class="rounded-2xl border border-[#242b3a] bg-[#141821] p-5 lg:col-span-5">
+        <div class="mb-3 flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="flex h-6 w-6 items-center justify-center rounded-md bg-[#ff7a18]/20 text-xs font-extrabold text-[#ff7a18]">FL</span>
+            <h2 class="text-sm font-bold uppercase tracking-wider text-white">FL Studio Import Guide</h2>
+          </div>
+          <span class="rounded-lg border border-[#ff7a18]/30 bg-[#0c0e13] px-2.5 py-1 font-mono text-xs font-bold text-[#ff7a18]">
+            <span id="guideBpmVal">124</span> BPM
+          </span>
+        </div>
+
+        <ol class="space-y-2.5 text-xs text-slate-300">
+          <li class="flex gap-2.5 rounded-xl border border-[#242b3a] bg-[#0c0e13] p-2.5">
+            <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#ff7a18] font-mono text-[11px] font-bold text-[#0c0e13]">1</span>
+            <span>Set FL Studio's tempo to <strong id="guideBpmInline" class="font-mono text-[#ff7a18]">124 BPM</strong> in the top toolbar before dragging files in.</span>
+          </li>
+          <li class="flex gap-2.5 rounded-xl border border-[#242b3a] bg-[#0c0e13] p-2.5">
+            <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#00d2ff] font-mono text-[11px] font-bold text-[#0c0e13]">2</span>
+            <span>Unzip the <strong>FL Studio Stem Pack</strong> and drag <strong>01_Drums</strong>, <strong>02_Bass</strong>, <strong>03_Other</strong>, and <strong>04_Vocals</strong> onto Playlist tracks at Bar 1.</span>
+          </li>
+          <li class="flex gap-2.5 rounded-xl border border-[#242b3a] bg-[#0c0e13] p-2.5">
+            <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-400 font-mono text-[11px] font-bold text-[#0c0e13]">3</span>
+            <span>Drop the <strong>.MID</strong> file into any synth's <strong>Piano Roll</strong> to remix or harmonize in lockstep with the stems.</span>
+          </li>
+        </ol>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== AI ENGINE & MODEL SETTINGS MODAL ==================== -->
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-lg rounded-2xl border border-[#242b3a] bg-[#141821] p-6 shadow-2xl">
+      <div class="mb-4 flex items-start justify-between">
+        <div>
+          <h3 class="text-base font-bold text-white">HTDemucs AI Engine Settings</h3>
+          <p class="text-xs text-slate-400">ONNX Runtime Web &bull; WebGPU / WASM &amp; Local Model Cache</p>
+        </div>
+        <button id="closeSettingsBtn" type="button" class="rounded-lg p-1 text-slate-400 transition hover:bg-[#242b3a] hover:text-white">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="space-y-4">
+        <!-- Execution Provider Toggle -->
+        <div class="flex items-center justify-between rounded-xl border border-[#242b3a] bg-[#0c0e13] p-3.5">
+          <div>
+            <div class="text-xs font-bold text-white">Force WASM CPU Mode</div>
+            <div class="text-[11px] text-slate-400">Enable if your GPU has low VRAM or WebGPU crashes</div>
+          </div>
+          <label class="relative inline-flex cursor-pointer items-center">
+            <input id="forceWasmToggle" type="checkbox" class="peer sr-only" />
+            <div class="h-6 w-11 rounded-full bg-[#242b3a] after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:bg-slate-300 after:transition-all peer-checked:bg-[#ff7a18] peer-checked:after:translate-x-full peer-checked:after:bg-white"></div>
+          </label>
+        </div>
+
+        <!-- Low Memory Mode Toggle -->
+        <div class="flex items-center justify-between rounded-xl border border-[#242b3a] bg-[#0c0e13] p-3.5">
+          <div>
+            <div class="text-xs font-bold text-white">Low-Memory Mode</div>
+            <div class="text-[11px] text-slate-400">Disables CPU mem arena &amp; mem pattern pre-allocation</div>
+          </div>
+          <label class="relative inline-flex cursor-pointer items-center">
+            <input id="lowMemToggle" type="checkbox" checked class="peer sr-only" />
+            <div class="h-6 w-11 rounded-full bg-[#242b3a] after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:bg-slate-300 after:transition-all peer-checked:bg-[#00d2ff] peer-checked:after:translate-x-full peer-checked:after:bg-white"></div>
+          </label>
+        </div>
+
+        <!-- Local .onnx Model Loader -->
+        <div class="rounded-xl border border-[#242b3a] bg-[#0c0e13] p-3.5">
+          <div class="mb-2 flex items-center justify-between">
+            <div>
+              <div class="text-xs font-bold text-white">Load Local HTDemucs Model (.onnx)</div>
+              <div class="text-[11px] text-slate-400">Skip downloading if you already have <span class="font-mono">htdemucs_embedded.onnx</span></div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="localModelInput" type="file" accept=".onnx" class="hidden" />
+            <button id="browseModelBtn" type="button" class="rounded-lg border border-[#00d2ff]/50 bg-[#00d2ff]/10 px-3 py-1.5 text-xs font-bold text-[#00d2ff] transition hover:bg-[#00d2ff]/20">
+              Select .onnx File
+            </button>
+            <span id="localModelName" class="truncate font-mono text-[11px] text-slate-400">Using Hugging Face / Cache</span>
+          </div>
+        </div>
+
+        <!-- Cache Storage Management -->
+        <div class="flex items-center justify-between rounded-xl border border-[#242b3a] bg-[#0c0e13] p-3.5">
+          <div>
+            <div class="text-xs font-bold text-white">Browser Model Cache</div>
+            <div id="cacheStatusDetail" class="font-mono text-[11px] text-slate-400">Checking Cache Storage...</div>
+          </div>
+          <button id="clearCacheBtn" type="button" class="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-xs font-bold text-rose-300 transition hover:bg-rose-500/20">
+            Clear Cache
+          </button>
+        </div>
+      </div>
+
+      <div class="mt-5 flex justify-end">
+        <button id="saveSettingsBtn" type="button" class="rounded-xl bg-[#ff7a18] px-4 py-2 text-xs font-bold text-[#0c0e13] transition hover:brightness-110">
+          Done
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST CONTAINER ==================== -->
+  <div id="toastContainer" class="pointer-events-none fixed bottom-5 right-5 z-50 flex flex-col gap-2"></div>
+
+  <!-- ==================== CORE APPLICATION MODULE ==================== -->
+  <script type="module">
+    /**
+     * StemForge Studio — Real HTDemucs AI Vocal Remover & 4-Stem FL Studio Exporter
+     *
+     * Architecture:
+     *  1. Lazy dynamic import of onnxruntime-web & demucs-web
+     *  2. Browser Cache Storage ('stemforge-ai-models-v1') for 172 MB htdemucs_embedded.onnx
+     *  3. WebGPU hardware detection + automatic WASM fallback on GPU error
+     *  4. 44.1 kHz Stereo OfflineAudioContext resampling before neural separation
+     *  5. Synchronized 4-Stem AudioBuffer playback engine with soft-limiting & Stereo VU meters
+     *  6. 16-bit / 24-bit PCM WAV Encoder, JSZip FL Studio Stem Pack, BPM Detector & MIDI Exporter
+     */
+
+    const CACHE_NAME = 'stemforge-ai-models-v1';
+    const FALLBACK_MODEL_URL = 'https://huggingface.co/timcsy/demucs-web-onnx/resolve/main/htdemucs_embedded.onnx';
+    const ORT_CDN = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/ort.all.min.mjs';
+    const ORT_WASM_PATHS = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/';
+    const DEMUCS_CDN = 'https://cdn.jsdelivr.net/npm/demucs-web/+esm';
+    const TARGET_SR = 44100;
+    const STEM_KEYS = ['drums', 'bass', 'other', 'vocals'];
+
+    /* =========================================================================
+     * 1. APPLICATION STATE
+     * ========================================================================= */
+    const state = {
+      audioCtx: null,
+      originalBuffer: null,     // 44.1 kHz stereo AudioBuffer of uploaded/demo track
+      stems: null,              // { drums, bass, other, vocals } AudioBuffers (44.1 kHz stereo)
+      instrumentalBuffer: null, // Peak-safe clean mix of drums + bass + other
+      trackName: 'StemForge_Track',
+      bpm: 124,
+      wavBitDepth: 16,          // 16 or 24
+
+      // Playback state
+      isPlaying: false,
+      isLooping: true,
+      monitorMode: 'original',  // 'original' | 'stems'
+      startTime: 0,
+      pauseOffset: 0,
+      liveNodes: null,
+      waveformPeaks: null,
+
+      // 4-Channel Mixer State (Vocals default to MUTED & 0% after separation)
+      mixer: {
+        drums:  { gain: 1.0, muted: false, solo: false },
+        bass:   { gain: 1.0, muted: false, solo: false },
+        other:  { gain: 1.0, muted: false, solo: false },
+        vocals: { gain: 0.0, muted: true,  solo: false },
+      },
+
+      // AI Runtime State
+      webgpuAvailable: false,
+      forceWasm: localStorage.getItem('stemforge_force_wasm') === 'true',
+      lowMemMode: localStorage.getItem('stemforge_low_mem') !== 'false',
+      localModelFile: null,
+      isSeparating: false,
+      ortModule: null,
+      demucsModule: null,
+      processor: null,
+      processorProvider: null,
+      modelLoadedInSession: false,
+      sepStartTimestamp: 0,
+      sepTimerInterval: null,
+    };
+
+    // DOM Cache
+    const el = {
+      hwDot: document.getElementById('hwDot'),
+      hwBadgeText: document.getElementById('hwBadgeText'),
+      engineSettingsBtn: document.getElementById('engineSettingsBtn'),
+      demoTrackBtn: document.getElementById('demoTrackBtn'),
+
+      dropZone: document.getElementById('dropZone'),
+      fileInput: document.getElementById('fileInput'),
+      loadedFileStrip: document.getElementById('loadedFileStrip'),
+      trackStatusDot: document.getElementById('trackStatusDot'),
+      trackNameDisplay: document.getElementById('trackNameDisplay'),
+      trackMetaDisplay: document.getElementById('trackMetaDisplay'),
+
+      modelCachePill: document.getElementById('modelCachePill'),
+      separateBtn: document.getElementById('separateBtn'),
+      separateBtnText: document.getElementById('separateBtnText'),
+      bpmInput: document.getElementById('bpmInput'),
+      bpmSourceTag: document.getElementById('bpmSourceTag'),
+      guideBpmVal: document.getElementById('guideBpmVal'),
+      guideBpmInline: document.getElementById('guideBpmInline'),
+
+      aiProgressPanel: document.getElementById('aiProgressPanel'),
+      aiSpinner: document.getElementById('aiSpinner'),
+      aiProgressHeading: document.getElementById('aiProgressHeading'),
+      aiElapsedText: document.getElementById('aiElapsedText'),
+      aiEtaText: document.getElementById('aiEtaText'),
+      phase1Text: document.getElementById('phase1Text'),
+      phase1Bar: document.getElementById('phase1Bar'),
+      phase2Text: document.getElementById('phase2Text'),
+      phase2Bar: document.getElementById('phase2Bar'),
+      toggleLogsBtn: document.getElementById('toggleLogsBtn'),
+      logDrawer: document.getElementById('logDrawer'),
+      logOutput: document.getElementById('logOutput'),
+      clearLogsBtn: document.getElementById('clearLogsBtn'),
+
+      playPauseBtn: document.getElementById('playPauseBtn'),
+      playIcon: document.getElementById('playIcon'),
+      pauseIcon: document.getElementById('pauseIcon'),
+      stopBtn: document.getElementById('stopBtn'),
+      loopBtn: document.getElementById('loopBtn'),
+      playbackSourceBadge: document.getElementById('playbackSourceBadge'),
+      currentTimeDisplay: document.getElementById('currentTimeDisplay'),
+      totalTimeDisplay: document.getElementById('totalTimeDisplay'),
+      waveformContainer: document.getElementById('waveformContainer'),
+      waveformCanvas: document.getElementById('waveformCanvas'),
+      spectrumContainer: document.getElementById('spectrumContainer'),
+      spectrumCanvas: document.getElementById('spectrumCanvas'),
+
+      stemsReadyTag: document.getElementById('stemsReadyTag'),
+      presetInstBtn: document.getElementById('presetInstBtn'),
+      presetAcapellaBtn: document.getElementById('presetAcapellaBtn'),
+      presetFullBtn: document.getElementById('presetFullBtn'),
+      presetDrumsBassBtn: document.getElementById('presetDrumsBassBtn'),
+
+      bit16Btn: document.getElementById('bit16Btn'),
+      bit24Btn: document.getElementById('bit24Btn'),
+      instFormatSub: document.getElementById('instFormatSub'),
+      exportBusyBadge: document.getElementById('exportBusyBadge'),
+      exportBusyText: document.getElementById('exportBusyText'),
+      exportInstBtn: document.getElementById('exportInstBtn'),
+      exportZipBtn: document.getElementById('exportZipBtn'),
+      exportMidiBtn: document.getElementById('exportMidiBtn'),
+
+      settingsModal: document.getElementById('settingsModal'),
+      closeSettingsBtn: document.getElementById('closeSettingsBtn'),
+      saveSettingsBtn: document.getElementById('saveSettingsBtn'),
+      forceWasmToggle: document.getElementById('forceWasmToggle'),
+      lowMemToggle: document.getElementById('lowMemToggle'),
+      localModelInput: document.getElementById('localModelInput'),
+      browseModelBtn: document.getElementById('browseModelBtn'),
+      localModelName: document.getElementById('localModelName'),
+      cacheStatusDetail: document.getElementById('cacheStatusDetail'),
+      clearCacheBtn: document.getElementById('clearCacheBtn'),
+
+      toastContainer: document.getElementById('toastContainer'),
+    };
+
+    /* =========================================================================
+     * 2. UTILITIES (TOASTS, LOGGING, FORMATTING, AUDIO CONTEXT)
+     * ========================================================================= */
+    function showToast(message, type = 'info') {
+      const palette = {
+        info: 'border-[#00d2ff]/50 bg-[#141821] text-slate-100',
+        success: 'border-emerald-400/50 bg-[#141821] text-emerald-300',
+        warn: 'border-[#ff7a18]/60 bg-[#141821] text-[#ff7a18]',
+        error: 'border-rose-500/60 bg-[#141821] text-rose-300',
+      };
+      const div = document.createElement('div');
+      div.className = `pointer-events-auto rounded-xl border px-4 py-2.5 text-xs font-semibold shadow-2xl transition-all duration-300 ${palette[type] || palette.info}`;
+      div.textContent = message;
+      el.toastContainer.appendChild(div);
+      setTimeout(() => {
+        div.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => div.remove(), 300);
+      }, 3800);
+    }
+
+    function appendLog(phase, msg, isError = false) {
+      const ts = new Date().toLocaleTimeString([], { hour12: false });
+      const line = document.createElement('div');
+      const phaseColors = {
+        Init: 'text-[#00d2ff]',
+        Cache: 'text-emerald-400',
+        Segment: 'text-amber-400',
+        Inference: 'text-[#ff7a18]',
+        PostProcess: 'text-purple-400',
+        Error: 'text-rose-400',
+      };
+      const pColor = isError ? 'text-rose-400' : (phaseColors[phase] || 'text-slate-400');
+      line.innerHTML = `<span class="text-slate-600">[${ts}]</span> <span class="${pColor} font-bold">[${phase}]</span> <span class="${isError ? 'text-rose-300' : 'text-slate-300'}">${escapeHtml(msg)}</span>`;
+      el.logOutput.appendChild(line);
+      el.logOutput.scrollTop = el.logOutput.scrollHeight;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function formatTime(sec) {
+      if (!Number.isFinite(sec) || sec < 0) sec = 0;
+      const m = Math.floor(sec / 60);
+      const rem = sec % 60;
+      const s = Math.floor(rem);
+      const t = Math.floor((rem - s) * 10);
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.${t}`;
+    }
+
+    function formatMinSec(sec) {
+      if (!Number.isFinite(sec) || sec < 0) return '--';
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function sanitizeFilename(name) {
+      return name.replace(/\.[^/.]+$/, '').replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'StemForge_Track';
+    }
+
+    function ensureAudioContext() {
+      if (!state.audioCtx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        state.audioCtx = new AudioCtx({ sampleRate: TARGET_SR });
+      }
+      if (state.audioCtx.state === 'suspended') {
+        state.audioCtx.resume();
+      }
+      return state.audioCtx;
+    }
+
+    function updateBpmUI(bpmVal, sourceTag = 'AUTO') {
+      const clean = Math.max(50, Math.min(220, Math.round(bpmVal * 10) / 10));
+      state.bpm = clean;
+      el.bpmInput.value = clean;
+      el.bpmSourceTag.textContent = sourceTag;
+      el.guideBpmVal.textContent = clean;
+      el.guideBpmInline.textContent = `${clean} BPM`;
+    }
+
+    /* =========================================================================
+     * 3. HARDWARE ACCELERATION & CACHE STORAGE DETECTION
+     * ========================================================================= */
+    async function detectHardware() {
+      let hasGpu = false;
+      if (navigator.gpu) {
+        try {
+          const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
+          if (adapter) hasGpu = true;
+        } catch (_) {
+          hasGpu = false;
+        }
+      }
+      state.webgpuAvailable = hasGpu;
+      refreshHardwareBadge();
+    }
+
+    function refreshHardwareBadge() {
+      const usingGpu = state.webgpuAvailable && !state.forceWasm;
+      if (usingGpu) {
+        el.hwDot.className = 'h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]';
+        el.hwBadgeText.textContent = 'WebGPU (GPU)';
+      } else {
+        el.hwDot.className = 'h-2 w-2 rounded-full bg-amber-400 shadow-[0_0_8px_#fbbf24]';
+        el.hwBadgeText.textContent = state.forceWasm ? 'WASM (Forced CPU)' : 'WASM (CPU)';
+      }
+      el.forceWasmToggle.checked = state.forceWasm;
+      el.lowMemToggle.checked = state.lowMemMode;
+    }
+
+    async function checkModelCache() {
+      try {
+        if (!('caches' in window)) {
+          el.modelCachePill.textContent = 'Cache API Unavailable';
+          el.cacheStatusDetail.textContent = 'Browser Cache Storage not supported in this context';
+          return false;
+        }
+        const cache = await caches.open(CACHE_NAME);
+        const match = await cache.match(FALLBACK_MODEL_URL);
+        if (match) {
+          const sizeHeader = match.headers.get('content-length');
+          const mbText = sizeHeader ? `${(Number(sizeHeader) / 1048576).toFixed(1)} MB` : '~172 MB';
+          el.modelCachePill.textContent = `Model Cached (${mbText})`;
+          el.modelCachePill.className = 'rounded-md border border-emerald-400/40 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-300';
+          el.cacheStatusDetail.textContent = `HTDemucs ONNX cached locally (${mbText}) — instant load`;
+          return true;
+        } else {
+          el.modelCachePill.textContent = 'Model: ~172 MB (1st Run)';
+          el.modelCachePill.className = 'rounded-md border border-[#242b3a] bg-[#0c0e13] px-2 py-0.5 font-mono text-[10px] font-semibold text-slate-400';
+          el.cacheStatusDetail.textContent = 'Not cached yet (downloads once from Hugging Face)';
+          return false;
+        }
+      } catch (_) {
+        el.modelCachePill.textContent = 'Model: ~172 MB';
+        el.cacheStatusDetail.textContent = 'Cache check skipped';
+        return false;
+      }
+    }
+
+    /**
+     * Fetches the HTDemucs ONNX model from Cache Storage if present,
+     * otherwise downloads with live MB progress and stores it in Cache Storage.
+     */
+    async function fetchOrLoadModelBuffer(modelUrl) {
+      // Option A: User selected a local .onnx file
+      if (state.localModelFile) {
+        appendLog('Init', `Reading local model file: ${state.localModelFile.name}`);
+        el.phase1Text.textContent = `Loading local file (${(state.localModelFile.size / 1048576).toFixed(1)} MB)...`;
+        el.phase1Bar.style.width = '50%';
+        const buf = await state.localModelFile.arrayBuffer();
+        el.phase1Bar.style.width = '100%';
+        el.phase1Text.textContent = `Local Model Ready (${(buf.byteLength / 1048576).toFixed(1)} MB)`;
+        return buf;
+      }
+
+      // Option B: Check Browser Cache Storage
+      if ('caches' in window) {
+        try {
+          const cache = await caches.open(CACHE_NAME);
+          const cachedResp = await cache.match(modelUrl);
+          if (cachedResp) {
+            appendLog('Cache', 'Found HTDemucs ONNX model in local browser cache!');
+            el.phase1Text.textContent = 'Loading from local cache...';
+            el.phase1Bar.style.width = '60%';
+            const buf = await cachedResp.arrayBuffer();
+            el.phase1Bar.style.width = '100%';
+            el.phase1Text.textContent = `Loaded from Cache (${(buf.byteLength / 1048576).toFixed(1)} MB)`;
+            return buf;
+          }
+        } catch (err) {
+          appendLog('Cache', `Cache read warning: ${err.message}`);
+        }
+      }
+
+      // Option C: Stream download from Hugging Face & write to Cache Storage
+      appendLog('Init', `Downloading HTDemucs ONNX from Hugging Face...`);
+      const response = await fetch(modelUrl);
+      if (!response.ok) {
+        throw new Error(`Model download failed (HTTP ${response.status})`);
+      }
+
+      const contentLength = Number(response.headers.get('content-length')) || 180355072; // ~172 MB fallback
+      const totalMB = (contentLength / 1048576).toFixed(1);
+      const reader = response.body.getReader();
+      const chunks = [];
+      let received = 0;
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        received += value.byteLength;
+        const pct = Math.min(99, (received / contentLength) * 100);
+        el.phase1Bar.style.width = `${pct.toFixed(1)}%`;
+        el.phase1Text.textContent = `${(received / 1048576).toFixed(1)} / ${totalMB} MB (${pct.toFixed(0)}%)`;
+      }
+
+      // Concatenate into single Uint8Array
+      const fullBytes = new Uint8Array(received);
+      let offset = 0;
+      for (const chunk of chunks) {
+        fullBytes.set(chunk, offset);
+        offset += chunk.byteLength;
+      }
+
+      // Store in Cache Storage for instant future runs
+      if ('caches' in window) {
+        try {
+          const cache = await caches.open(CACHE_NAME);
+          const cacheResponse = new Response(fullBytes.buffer.slice(0), {
+            headers: {
+              'Content-Type': 'application/octet-stream',
+              'Content-Length': String(fullBytes.byteLength),
+            },
+          });
+          await cache.put(modelUrl, cacheResponse);
+          appendLog('Cache', `Saved ${(fullBytes.byteLength / 1048576).toFixed(1)} MB model to browser cache.`);
+          checkModelCache();
+        } catch (cacheErr) {
+          appendLog('Cache', `Could not persist to cache (quota/privacy mode): ${cacheErr.message}`);
+        }
+      }
+
+      el.phase1Bar.style.width = '100%';
+      el.phase1Text.textContent = `Downloaded (${(fullBytes.byteLength / 1048576).toFixed(1)} MB)`;
+      return fullBytes.buffer;
+    }
+
+    /* =========================================================================
+     * 4. HTDEMUCS AI SEPARATION PIPELINE (WEBGPU + AUTOMATIC WASM FALLBACK)
+     * ========================================================================= */
+    async function loadAiLibraries() {
+      if (!state.ortModule || !state.demucsModule) {
+        appendLog('Init', 'Importing ONNX Runtime Web & demucs-web...');
+        const [ortMod, demucsMod] = await Promise.all([
+          import(ORT_CDN),
+          import(DEMUCS_CDN),
+        ]);
+        const ort = ortMod.default || ortMod;
+        ort.env.wasm.wasmPaths = ORT_WASM_PATHS;
+        // Avoid SharedArrayBuffer errors when page is not cross-origin isolated
+        ort.env.wasm.numThreads = self.crossOriginIsolated
+          ? Math.min(4, navigator.hardwareConcurrency || 4)
+          : 1;
+        state.ortModule = ort;
+        state.demucsModule = demucsMod;
+      }
+      return { ort: state.ortModule, demucs: state.demucsModule };
+    }
+
+    function startProgressTimer() {
+      state.sepStartTimestamp = performance.now();
+      clearInterval(state.sepTimerInterval);
+      state.sepTimerInterval = setInterval(() => {
+        const elapsedSec = (performance.now() - state.sepStartTimestamp) / 1000;
+        el.aiElapsedText.textContent = `Elapsed: ${formatMinSec(elapsedSec)}`;
+      }, 500);
+    }
+
+    function stopProgressTimer() {
+      clearInterval(state.sepTimerInterval);
+      state.sepTimerInterval = null;
+    }
+
+    async function runHtDemucsSeparation() {
+      if (!state.originalBuffer || state.isSeparating) return;
+
+      stopPlayback();
+      state.isSeparating = true;
+      el.separateBtn.disabled = true;
+      el.separateBtnText.textContent = 'Separating with HTDemucs AI...';
+
+      // Show progress panel
+      el.aiProgressPanel.classList.remove('hidden');
+      el.aiSpinner.classList.remove('hidden');
+      el.aiProgressHeading.textContent = 'Running Meta HTDemucs Neural Network...';
+      el.phase1Bar.style.width = '0%';
+      el.phase1Text.textContent = 'Initializing...';
+      el.phase2Bar.style.width = '0%';
+      el.phase2Text.textContent = '0%';
+      el.aiEtaText.textContent = 'ETA: Calculating...';
+      startProgressTimer();
+
+      try {
+        const { ort, demucs } = await loadAiLibraries();
+        const { DemucsProcessor, CONSTANTS } = demucs;
+        const modelUrl = (CONSTANTS && CONSTANTS.DEFAULT_MODEL_URL) || FALLBACK_MODEL_URL;
+
+        // Calculate expected segments for UI display
+        const leftChannel = state.originalBuffer.getChannelData(0);
+        const rightChannel = state.originalBuffer.getChannelData(1);
+        const trainingSamples = (CONSTANTS && CONSTANTS.TRAINING_SAMPLES) || 343980;
+        const stride = Math.floor(trainingSamples * 0.75);
+        const estimatedSegments = Math.max(1, Math.ceil(Math.max(1, leftChannel.length - trainingSamples) / stride) + 1);
+
+        // Phase 1: Get Model ArrayBuffer (Cache / Local / HuggingFace)
+        const modelBuffer = await fetchOrLoadModelBuffer(modelUrl);
+
+        // Helper to instantiate & run with a specific execution provider
+        const executeWithProvider = async (provider) => {
+          const isGpu = provider === 'webgpu';
+          appendLog('Init', `Creating ONNX session using ${provider.toUpperCase()}...`);
+          if (isGpu && ort.env.webgpu) {
+            ort.env.webgpu.powerPreference = 'high-performance';
+          }
+
+          const sessionOptions = {
+            executionProviders: isGpu ? ['webgpu', 'wasm'] : ['wasm'],
+          };
+          if (state.lowMemMode) {
+            sessionOptions.enableCpuMemArena = false;
+            sessionOptions.enableMemPattern = false;
+          }
+
+          let inferenceStartTime = 0;
+
+          const processor = new DemucsProcessor({
+            ort,
+            sessionOptions,
+            onProgress: (progress) => {
+              if (!inferenceStartTime) inferenceStartTime = performance.now();
+              const clamped = Math.max(0, Math.min(1, progress));
+              const pct = (clamped * 100).toFixed(1);
+              const curSeg = Math.min(estimatedSegments, Math.max(1, Math.ceil(clamped * estimatedSegments)));
+              el.phase2Bar.style.width = `${pct}%`;
+              el.phase2Text.textContent = `Segment ${curSeg}/${estimatedSegments} (${pct}%)`;
+
+              if (clamped > 0.03) {
+                const elapsedInf = (performance.now() - inferenceStartTime) / 1000;
+                const remaining = (elapsedInf / clamped) * (1 - clamped);
+                el.aiEtaText.textContent = `ETA: ${formatMinSec(remaining)}`;
+              }
+            },
+            onLog: (phase, message) => {
+              appendLog(phase || 'Inference', message);
+            },
+          });
+
+          el.phase1Text.textContent = `Compiling ${provider.toUpperCase()} Graph...`;
+          // Pass a fresh copy of the ArrayBuffer so fallback can reuse modelBuffer if needed
+          await processor.loadModel(modelBuffer.slice(0));
+          el.phase1Text.textContent = `Model Ready (${provider.toUpperCase()})`;
+
+          inferenceStartTime = performance.now();
+          appendLog('Inference', `Separating ${state.originalBuffer.duration.toFixed(1)}s stereo audio (~${estimatedSegments} segments)...`);
+          const result = await processor.separate(leftChannel, rightChannel);
+          return result;
+        };
+
+        // Run with WebGPU if available & not forced to WASM; auto-fallback to WASM on error
+        let result;
+        const primaryProvider = (state.webgpuAvailable && !state.forceWasm) ? 'webgpu' : 'wasm';
+        try {
+          result = await executeWithProvider(primaryProvider);
+        } catch (gpuErr) {
+          if (primaryProvider === 'webgpu') {
+            appendLog('Error', `WebGPU failed (${gpuErr.message}). Auto-retrying with WASM CPU...`, true);
+            showToast('WebGPU ran out of memory/failed — auto-retrying on WASM CPU...', 'warn');
+            el.phase2Bar.style.width = '0%';
+            el.phase2Text.textContent = 'Retrying on WASM...';
+            result = await executeWithProvider('wasm');
+          } else {
+            throw gpuErr;
+          }
+        }
+
+        // Convert HTDemucs Float32Arrays to synchronized Web Audio AudioBuffers
+        appendLog('PostProcess', 'Building distortion-free 4-stem AudioBuffers & clean Instrumental mix...');
+        const ctx = ensureAudioContext();
+        const stemsObj = {};
+        for (const key of STEM_KEYS) {
+          const track = result[key];
+          const len = track.left.length;
+          const ab = ctx.createBuffer(2, len, TARGET_SR);
+          ab.copyToChannel(new Float32Array(track.left), 0);
+          ab.copyToChannel(new Float32Array(track.right), 1);
+          stemsObj[key] = ab;
+        }
+
+        state.stems = stemsObj;
+        state.instrumentalBuffer = buildCleanInstrumentalBuffer(ctx, stemsObj);
+
+        // Default Mixer: Vocals MUTED (0%) so user hears crystal-clear instrumental immediately!
+        state.mixer = {
+          drums:  { gain: 1.0, muted: false, solo: false },
+          bass:   { gain: 1.0, muted: false, solo: false },
+          other:  { gain: 1.0, muted: false, solo: false },
+          vocals: { gain: 0.0, muted: true,  solo: false },
+        };
+        state.monitorMode = 'stems';
+
+        // Re-detect BPM accurately from isolated Drums stem!
+        const drumsBpm = estimateBpm(stemsObj.drums);
+        if (drumsBpm) updateBpmUI(drumsBpm, 'AI DRUMS');
+
+        // Recompute waveform peaks from the clean Instrumental
+        state.waveformPeaks = computeWaveformPeaks(state.instrumentalBuffer, 600);
+
+        el.phase2Bar.style.width = '100%';
+        el.phase2Text.textContent = 'Complete (100%)';
+        el.aiEtaText.textContent = 'ETA: 00:00';
+        el.aiSpinner.classList.add('hidden');
+        const totalSec = ((performance.now() - state.sepStartTimestamp) / 1000).toFixed(1);
+        el.aiProgressHeading.textContent = `HTDemucs Separation Complete in ${totalSec}s — Vocals Removed!`;
+        appendLog('PostProcess', `All 4 stems separated cleanly in ${totalSec}s.`);
+
+        refreshMixerUI();
+        refreshControlsState();
+        drawWaveform();
+
+        showToast('AI separation complete! Press Play to hear the crystal-clear instrumental.', 'success');
+      } catch (err) {
+        console.error('HTDemucs separation error:', err);
+        appendLog('Error', err.message || String(err), true);
+        el.logDrawer.classList.remove('hidden');
+        el.aiSpinner.classList.add('hidden');
+        el.aiProgressHeading.textContent = 'Separation Failed — See Console Logs';
+        showToast(`AI Separation failed: ${err.message}`, 'error');
+      } finally {
+        stopProgressTimer();
+        state.isSeparating = false;
+        el.separateBtn.disabled = !state.originalBuffer;
+        el.separateBtnText.textContent = state.stems ? 'Re-Run HTDemucs AI Separation' : 'Separate Stems with HTDemucs AI';
+      }
+    }
+
+    /**
+     * Combines Drums + Bass + Other into a phase-accurate Instrumental AudioBuffer
+     * with soft-clipping prevention / peak normalization so it never distorts.
+     */
+    function buildCleanInstrumentalBuffer(ctx, stemsObj, gains = { drums: 1, bass: 1, other: 1, vocals: 0 }) {
+      const len = stemsObj.drums.length;
+      const outL = new Float32Array(len);
+      const outR = new Float32Array(len);
+
+      const dL = stemsObj.drums.getChannelData(0),  dR = stemsObj.drums.getChannelData(1);
+      const bL = stemsObj.bass.getChannelData(0),   bR = stemsObj.bass.getChannelData(1);
+      const oL = stemsObj.other.getChannelData(0),  oR = stemsObj.other.getChannelData(1);
+      const vL = stemsObj.vocals.getChannelData(0), vR = stemsObj.vocals.getChannelData(1);
+
+      const gD = gains.drums || 0, gB = gains.bass || 0, gO = gains.other || 0, gV = gains.vocals || 0;
+      let peak = 0;
+
+      for (let i = 0; i < len; i++) {
+        const l = dL[i] * gD + bL[i] * gB + oL[i] * gO + vL[i] * gV;
+        const r = dR[i] * gD + bR[i] * gB + oR[i] * gO + vR[i] * gV;
+        outL[i] = l;
+        outR[i] = r;
+        const absL = Math.abs(l);
+        const absR = Math.abs(r);
+        if (absL > peak) peak = absL;
+        if (absR > peak) peak = absR;
+      }
+
+      // Prevent clipping cleanly without harsh digital distortion
+      if (peak > 0.98) {
+        const scale = 0.98 / peak;
+        for (let i = 0; i < len; i++) {
+          outL[i] *= scale;
+          outR[i] *= scale;
+        }
+      }
+
+      const buf = ctx.createBuffer(2, len, TARGET_SR);
+      buf.copyToChannel(outL, 0);
+      buf.copyToChannel(outR, 1);
+      return buf;
+    }
+
+    /* =========================================================================
+     * 5. AUDIO LOADING, 44.1 kHz STEREO RESAMPLING & DEMO SYNTHESIZER
+     * ========================================================================= */
+    async function resampleTo44100Stereo(decodedBuffer) {
+      const targetLen = Math.ceil(decodedBuffer.duration * TARGET_SR);
+      const offCtx = new OfflineAudioContext(2, targetLen, TARGET_SR);
+      const src = offCtx.createBufferSource();
+      src.buffer = decodedBuffer;
+
+      // If mono, duplicate cleanly to both L and R channels
+      if (decodedBuffer.numberOfChannels === 1) {
+        const merger = offCtx.createChannelMerger(2);
+        src.connect(merger, 0, 0);
+        src.connect(merger, 0, 1);
+        merger.connect(offCtx.destination);
+      } else {
+        src.connect(offCtx.destination);
+      }
+      src.start(0);
+      return await offCtx.startRendering();
+    }
+
+    async function handleAudioFile(file) {
+      if (!file) return;
+      try {
+        showToast(`Decoding & resampling "${file.name}" to 44.1 kHz stereo...`, 'info');
+        const ctx = ensureAudioContext();
+        const arrayBuf = await file.arrayBuffer();
+        const decoded = await ctx.decodeAudioData(arrayBuf);
+        const resampled = await resampleTo44100Stereo(decoded);
+        loadTrackBuffer(resampled, file.name);
+        showToast(`Loaded "${file.name}". Click "Separate Stems with HTDemucs AI" to remove vocals!`, 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Could not decode audio file. Try MP3, WAV, FLAC, OGG, or M4A.', 'error');
+      }
+    }
+
+    function loadTrackBuffer(buffer44k, filename) {
+      stopPlayback();
+      state.originalBuffer = buffer44k;
+      state.stems = null;
+      state.instrumentalBuffer = null;
+      state.monitorMode = 'original';
+      state.trackName = sanitizeFilename(filename);
+      state.pauseOffset = 0;
+
+      el.loadedFileStrip.classList.remove('hidden');
+      el.loadedFileStrip.classList.add('flex');
+      el.trackStatusDot.className = 'h-2 w-2 shrink-0 rounded-full bg-amber-400';
+      el.trackNameDisplay.textContent = filename;
+      el.trackMetaDisplay.textContent = `44.1kHz • Stereo • ${formatTime(buffer44k.duration)}`;
+      el.totalTimeDisplay.textContent = formatTime(buffer44k.duration);
+      el.currentTimeDisplay.textContent = formatTime(0);
+
+      state.waveformPeaks = computeWaveformPeaks(buffer44k, 600);
+      const bpm = estimateBpm(buffer44k);
+      updateBpmUI(bpm, 'AUTO');
+
+      refreshControlsState();
+      resizeCanvases();
+      drawWaveform();
+    }
+
+    /**
+     * Synthesizes a short 8-second 124 BPM stereo demo track with distinct
+     * drums, bass, synth chords, and a formant-filtered vocal lead so users can
+     * immediately test HTDemucs AI separation without uploading a file.
+     */
+    async function generateDemoTrack() {
+      try {
+        showToast('Synthesizing 8-second stereo demo track (124 BPM)...', 'info');
+        const duration = 8.0;
+        const bpm = 124;
+        const beat = 60 / bpm;
+        const offCtx = new OfflineAudioContext(2, Math.floor(TARGET_SR * duration), TARGET_SR);
+
+        const master = offCtx.createDynamicsCompressor();
+        master.threshold.value = -3;
+        master.ratio.value = 4;
+        master.connect(offCtx.destination);
+
+        const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
+
+        // 1. Kick & Snare (Drums)
+        const noiseBuf = offCtx.createBuffer(1, TARGET_SR * 0.2, TARGET_SR);
+        const nCh = noiseBuf.getChannelData(0);
+        for (let i = 0; i < nCh.length; i++) nCh[i] = Math.random() * 2 - 1;
+
+        for (let b = 0; b < Math.floor(duration / beat); b++) {
+          const t = b * beat;
+          // Kick on every beat
+          const kOsc = offCtx.createOscillator();
+          const kG = offCtx.createGain();
+          kOsc.type = 'sine';
+          kOsc.frequency.setValueAtTime(140, t);
+          kOsc.frequency.exponentialRampToValueAtTime(42, t + 0.09);
+          kG.gain.setValueAtTime(0.8, t);
+          kG.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+          kOsc.connect(kG);
+          kG.connect(master);
+          kOsc.start(t);
+          kOsc.stop(t + 0.24);
+
+          // Snare on beats 2 & 4
+          if (b % 2 === 1) {
+            const sSrc = offCtx.createBufferSource();
+            sSrc.buffer = noiseBuf;
+            const sBp = offCtx.createBiquadFilter();
+            sBp.type = 'bandpass';
+            sBp.frequency.value = 1800;
+            const sG = offCtx.createGain();
+            sG.gain.setValueAtTime(0.32, t);
+            sG.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+            sSrc.connect(sBp);
+            sBp.connect(sG);
+            sG.connect(master);
+            sSrc.start(t);
+          }
+
+          // Offbeat hi-hat
+          const hSrc = offCtx.createBufferSource();
+          hSrc.buffer = noiseBuf;
+          const hHp = offCtx.createBiquadFilter();
+          hHp.type = 'highpass';
+          hHp.frequency.value = 8000;
+          const hG = offCtx.createGain();
+          hG.gain.setValueAtTime(0.14, t + beat * 0.5);
+          hG.gain.exponentialRampToValueAtTime(0.001, t + beat * 0.5 + 0.06);
+          hSrc.connect(hHp);
+          hHp.connect(hG);
+          hG.connect(master);
+          hSrc.start(t + beat * 0.5);
+        }
+
+        // 2. Bassline (Am -> F -> C -> G)
+        const bassMidi = [45, 41, 48, 43];
+        for (let bar = 0; bar < 4; bar++) {
+          const note = bassMidi[bar % 4];
+          for (let s = 0; s < 4; s++) {
+            const t = (bar * 4 + s) * beat;
+            if (t >= duration) break;
+            const osc = offCtx.createOscillator();
+            const lp = offCtx.createBiquadFilter();
+            const g = offCtx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(mtof(note - 12), t);
+            lp.type = 'lowpass';
+            lp.frequency.value = 180;
+            g.gain.setValueAtTime(0.42, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + beat * 0.85);
+            osc.connect(lp);
+            lp.connect(g);
+            g.connect(master);
+            osc.start(t);
+            osc.stop(Math.min(duration, t + beat));
+          }
+        }
+
+        // 3. Stereo Synth Chords (Other)
+        const chords = [
+          [57, 60, 64, 67],
+          [53, 57, 60, 64],
+          [60, 64, 67, 71],
+          [55, 59, 62, 67],
+        ];
+        for (let bar = 0; bar < 4; bar++) {
+          const t0 = bar * 4 * beat;
+          if (t0 >= duration) break;
+          chords[bar % 4].forEach((m, idx) => {
+            const osc = offCtx.createOscillator();
+            const pan = offCtx.createStereoPanner();
+            const lp = offCtx.createBiquadFilter();
+            const g = offCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.value = mtof(m);
+            pan.pan.value = idx % 2 === 0 ? -0.7 : 0.7;
+            lp.type = 'lowpass';
+            lp.frequency.value = 2400;
+            g.gain.setValueAtTime(0.001, t0);
+            g.gain.linearRampToValueAtTime(0.11, t0 + 0.08);
+            g.gain.setValueAtTime(0.09, Math.min(duration, t0 + 4 * beat - 0.1));
+            g.gain.linearRampToValueAtTime(0.001, Math.min(duration, t0 + 4 * beat));
+            osc.connect(lp);
+            lp.connect(g);
+            g.connect(pan);
+            pan.connect(master);
+            osc.start(t0);
+            osc.stop(Math.min(duration, t0 + 4 * beat + 0.02));
+          });
+        }
+
+        // 4. Simulated Vocal Melody (Formant-shaped with vibrato)
+        const voxNotes = [
+          { b: 0.5, m: 69, d: 1.0 },
+          { b: 1.75, m: 72, d: 0.9 },
+          { b: 3.0, m: 76, d: 1.2 },
+          { b: 4.5, m: 74, d: 0.9 },
+          { b: 5.75, m: 72, d: 1.2 },
+          { b: 7.25, m: 69, d: 1.0 },
+          { b: 8.5, m: 67, d: 1.2 },
+          { b: 10.0, m: 69, d: 1.4 },
+          { b: 12.0, m: 72, d: 1.2 },
+          { b: 13.5, m: 76, d: 1.5 },
+        ];
+        voxNotes.forEach((n) => {
+          const t = n.b * beat;
+          const d = n.d * beat;
+          if (t + 0.05 >= duration) return;
+          const osc = offCtx.createOscillator();
+          osc.type = 'sawtooth';
+          const f = mtof(n.m);
+          osc.frequency.value = f;
+
+          const vib = offCtx.createOscillator();
+          const vibG = offCtx.createGain();
+          vib.frequency.value = 5.5;
+          vibG.gain.value = f * 0.014;
+          vib.connect(vibG);
+          vibG.connect(osc.frequency);
+
+          const f1 = offCtx.createBiquadFilter();
+          f1.type = 'bandpass';
+          f1.frequency.value = 850;
+          f1.Q.value = 2.0;
+
+          const g = offCtx.createGain();
+          g.gain.setValueAtTime(0.001, t);
+          g.gain.linearRampToValueAtTime(0.36, t + 0.05);
+          g.gain.setValueAtTime(0.30, Math.min(duration, t + d - 0.06));
+          g.gain.linearRampToValueAtTime(0.001, Math.min(duration, t + d));
+
+          osc.connect(f1);
+          f1.connect(g);
+          g.connect(master);
+          osc.start(t);
+          vib.start(t);
+          osc.stop(Math.min(duration, t + d + 0.02));
+          vib.stop(Math.min(duration, t + d + 0.02));
+        });
+
+        const rendered = await offCtx.startRendering();
+        loadTrackBuffer(rendered, 'StemForge_Demo_124BPM.wav');
+        showToast('Demo track ready! Click "Separate Stems with HTDemucs AI" to test.', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Failed to generate demo track.', 'error');
+      }
+    }
+
+    /* =========================================================================
+     * 6. SYNCHRONIZED 4-STEM PLAYBACK ENGINE (DISTORTION-FREE)
+     * ========================================================================= */
+    function getEffectiveStemGains() {
+      const anySolo = STEM_KEYS.some((k) => state.mixer[k].solo);
+      const gains = {};
+      STEM_KEYS.forEach((k) => {
+        const ch = state.mixer[k];
+        const active = anySolo ? ch.solo : !ch.muted;
+        gains[k] = active ? ch.gain : 0.0;
+      });
+      return gains;
+    }
+
+    function cleanupLiveNodes() {
+      if (!state.liveNodes) return;
+      state.liveNodes.sources.forEach((src) => {
+        try {
+          src.onended = null;
+          src.stop();
+          src.disconnect();
+        } catch (_) {}
+      });
+      try {
+        state.liveNodes.limiter.disconnect();
+      } catch (_) {}
+      state.liveNodes = null;
+    }
+
+    function getActiveDuration() {
+      if (state.monitorMode === 'stems' && state.stems) return state.stems.drums.duration;
+      if (state.originalBuffer) return state.originalBuffer.duration;
+      return 0;
+    }
+
+    function getCurrentPlayhead() {
+      const dur = getActiveDuration();
+      if (!dur) return 0;
+      if (!state.isPlaying || !state.audioCtx) return state.pauseOffset;
+      const elapsed = state.audioCtx.currentTime - state.startTime;
+      const pos = state.pauseOffset + elapsed;
+      return state.isLooping ? (pos % dur) : Math.min(pos, dur);
+    }
+
+    function startPlayback(offsetSec = state.pauseOffset) {
+      const dur = getActiveDuration();
+      if (!dur) return;
+      const ctx = ensureAudioContext();
+      cleanupLiveNodes();
+
+      const safeOffset = Math.max(0, Math.min(offsetSec, dur - 0.01));
+
+      // Transparent master safety limiter (prevents clipping when faders > 100%)
+      const limiter = ctx.createDynamicsCompressor();
+      limiter.threshold.value = -1.0;
+      limiter.knee.value = 4;
+      limiter.ratio.value = 16;
+      limiter.attack.value = 0.002;
+      limiter.release.value = 0.08;
+
+      const masterAnalyser = ctx.createAnalyser();
+      masterAnalyser.fftSize = 256;
+      masterAnalyser.smoothingTimeConstant = 0.78;
+      limiter.connect(masterAnalyser);
+      masterAnalyser.connect(ctx.destination);
+
+      const sources = [];
+      const gainNodes = {};
+      const vuAnalysers = {};
+
+      if (state.monitorMode === 'stems' && state.stems) {
+        const effGains = getEffectiveStemGains();
+        STEM_KEYS.forEach((key) => {
+          const src = ctx.createBufferSource();
+          src.buffer = state.stems[key];
+          src.loop = state.isLooping;
+
+          const gNode = ctx.createGain();
+          gNode.gain.value = effGains[key];
+
+          // Stereo VU Meter split
+          const split = ctx.createChannelSplitter(2);
+          const anL = ctx.createAnalyser();
+          const anR = ctx.createAnalyser();
+          anL.fftSize = 256;
+          anR.fftSize = 256;
+          anL.smoothingTimeConstant = 0.65;
+          anR.smoothingTimeConstant = 0.65;
+
+          src.connect(gNode);
+          gNode.connect(limiter);
+          gNode.connect(split);
+          split.connect(anL, 0);
+          split.connect(anR, 1);
+
+          sources.push(src);
+          gainNodes[key] = gNode;
+          vuAnalysers[key] = { l: anL, r: anR };
+        });
+      } else {
+        const src = ctx.createBufferSource();
+        src.buffer = state.originalBuffer;
+        src.loop = state.isLooping;
+        src.connect(limiter);
+        sources.push(src);
+      }
+
+      // Start all sources at the exact same audio clock timestamp for sample-accurate sync
+      const syncStart = ctx.currentTime + 0.015;
+      sources.forEach((s) => s.start(syncStart, safeOffset));
+
+      if (sources[0]) {
+        sources[0].onended = () => {
+          if (state.isPlaying && !state.isLooping && state.liveNodes && state.liveNodes.sources[0] === sources[0]) {
+            state.isPlaying = false;
+            state.pauseOffset = 0;
+            refreshControlsState();
+          }
+        };
+      }
+
+      state.liveNodes = { sources, gainNodes, vuAnalysers, masterAnalyser, limiter };
+      state.startTime = syncStart;
+      state.pauseOffset = safeOffset;
+      state.isPlaying = true;
+      refreshControlsState();
+    }
+
+    function pausePlayback() {
+      if (!state.isPlaying) return;
+      state.pauseOffset = getCurrentPlayhead();
+      state.isPlaying = false;
+      cleanupLiveNodes();
+      refreshControlsState();
+    }
+
+    function stopPlayback() {
+      state.isPlaying = false;
+      state.pauseOffset = 0;
+      cleanupLiveNodes();
+      refreshControlsState();
+      drawWaveform();
+      el.currentTimeDisplay.textContent = formatTime(0);
+    }
+
+    function seekTo(sec) {
+      const dur = getActiveDuration();
+      if (!dur) return;
+      const clamped = Math.max(0, Math.min(sec, dur));
+      state.pauseOffset = clamped;
+      if (state.isPlaying) {
+        startPlayback(clamped);
+      } else {
+        el.currentTimeDisplay.textContent = formatTime(clamped);
+        drawWaveform();
+      }
+    }
+
+    function syncLiveMixerGains() {
+      if (!state.liveNodes || !state.audioCtx || state.monitorMode !== 'stems') return;
+      const now = state.audioCtx.currentTime;
+      const eff = getEffectiveStemGains();
+      STEM_KEYS.forEach((k) => {
+        if (state.liveNodes.gainNodes[k]) {
+          state.liveNodes.gainNodes[k].gain.setTargetAtTime(eff[k], now, 0.015);
+        }
+      });
+    }
+
+    /* =========================================================================
+     * 7. WAVEFORM, FFT SPECTRUM, STEREO VU METERS & BPM ESTIMATION
+     * ========================================================================= */
+    const peakHold = new Float32Array(64);
+
+    function computeWaveformPeaks(buffer, buckets) {
+      const c0 = buffer.getChannelData(0);
+      const c1 = buffer.numberOfChannels > 1 ? buffer.getChannelData(1) : c0;
+      const step = Math.max(1, Math.floor(c0.length / buckets));
+      const peaks = new Float32Array(buckets);
+      for (let i = 0; i < buckets; i++) {
+        const s = i * step;
+        const e = Math.min(c0.length, s + step);
+        const stride = Math.max(1, Math.floor((e - s) / 64));
+        let maxV = 0;
+        for (let j = s; j < e; j += stride) {
+          const v = Math.max(Math.abs(c0[j]), Math.abs(c1[j]));
+          if (v > maxV) maxV = v;
+        }
+        peaks[i] = maxV;
+      }
+      return peaks;
+    }
+
+    function estimateBpm(buffer) {
+      try {
+        const sr = buffer.sampleRate;
+        const ch = buffer.getChannelData(0);
+        const maxS = Math.min(ch.length, sr * 30);
+        const hop = Math.floor(sr / 100);
+        const frames = Math.floor(maxS / hop);
+        if (frames < 180) return 120;
+
+        const env = new Float32Array(frames);
+        for (let f = 0; f < frames; f++) {
+          let sum = 0;
+          const st = f * hop;
+          for (let i = 0; i < hop; i += 4) sum += ch[st + i] * ch[st + i];
+          env[f] = Math.sqrt(sum / (hop / 4));
+        }
+
+        const onset = new Float32Array(frames);
+        for (let f = 1; f < frames; f++) onset[f] = Math.max(0, env[f] - env[f - 1]);
+
+        const minLag = Math.floor((60 / 165) * 100);
+        const maxLag = Math.ceil((60 / 75) * 100);
+        let bestLag = Math.round((60 / 120) * 100);
+        let bestScore = -1;
+
+        for (let lag = minLag; lag <= maxLag; lag++) {
+          let score = 0;
+          for (let i = 0; i < frames - lag; i++) score += onset[i] * onset[i + lag];
+          if (score > bestScore) {
+            bestScore = score;
+            bestLag = lag;
+          }
+        }
+
+        let bpm = Math.round((60 * 100) / bestLag);
+        while (bpm < 75) bpm *= 2;
+        while (bpm > 170) bpm = Math.round(bpm / 2);
+        return bpm;
+      } catch (_) {
+        return 120;
+      }
+    }
+
+    function resizeCanvases() {
+      const dpr = window.devicePixelRatio || 1;
+      const wRect = el.waveformContainer.getBoundingClientRect();
+      el.waveformCanvas.width = Math.max(1, Math.floor(wRect.width * dpr));
+      el.waveformCanvas.height = Math.max(1, Math.floor(wRect.height * dpr));
+
+      const sRect = el.spectrumContainer.getBoundingClientRect();
+      el.spectrumCanvas.width = Math.max(1, Math.floor(sRect.width * dpr));
+      el.spectrumCanvas.height = Math.max(1, Math.floor(sRect.height * dpr));
+      drawWaveform();
+    }
+
+    function drawWaveform() {
+      const canvas = el.waveformCanvas;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      const dpr = window.devicePixelRatio || 1;
+
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.strokeStyle = 'rgba(36, 43, 58, 0.6)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, h / 2);
+      ctx.lineTo(w, h / 2);
+      ctx.stroke();
+
+      if (!state.waveformPeaks || !getActiveDuration()) {
+        ctx.fillStyle = '#64748b';
+        ctx.font = `${12 * dpr}px Inter, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText('Upload an audio file or click "Load Demo Track" to begin', w / 2, h / 2 + 4 * dpr);
+        return;
+      }
+
+      const peaks = state.waveformPeaks;
+      const progress = getCurrentPlayhead() / getActiveDuration();
+      const playX = progress * w;
+
+      ctx.fillStyle = state.monitorMode === 'stems' ? 'rgba(255, 122, 24, 0.08)' : 'rgba(0, 210, 255, 0.08)';
+      ctx.fillRect(0, 0, playX, h);
+
+      const barW = w / peaks.length;
+      const drawW = Math.max(1, barW * 0.76);
+
+      for (let i = 0; i < peaks.length; i++) {
+        const x = i * barW;
+        const amp = Math.max(0.03, peaks[i]);
+        const barH = amp * (h * 0.8);
+        const y = (h - barH) / 2;
+        ctx.fillStyle = x < playX
+          ? (state.monitorMode === 'stems' ? '#ff7a18' : '#00d2ff')
+          : '#2b3447';
+        ctx.fillRect(x, y, drawW, barH);
+      }
+
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2 * dpr;
+      ctx.beginPath();
+      ctx.moveTo(playX, 0);
+      ctx.lineTo(playX, h);
+      ctx.stroke();
+    }
+
+    function drawSpectrum() {
+      const canvas = el.spectrumCanvas;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      const dpr = window.devicePixelRatio || 1;
+      ctx.clearRect(0, 0, w, h);
+
+      const bars = 48;
+      const barW = w / bars;
+      const gap = Math.max(1.5 * dpr, barW * 0.22);
+
+      let freqData = null;
+      if (state.isPlaying && state.liveNodes && state.liveNodes.masterAnalyser) {
+        const an = state.liveNodes.masterAnalyser;
+        freqData = new Uint8Array(an.frequencyBinCount);
+        an.getByteFrequencyData(freqData);
+      }
+
+      const grad = ctx.createLinearGradient(0, h, 0, 0);
+      grad.addColorStop(0, '#00d2ff');
+      grad.addColorStop(0.55, '#ff7a18');
+      grad.addColorStop(1, '#fb7185');
+
+      for (let i = 0; i < bars; i++) {
+        let val = 0;
+        if (freqData) {
+          const idx = Math.min(freqData.length - 1, Math.floor((i / bars) * (freqData.length * 0.78)));
+          val = freqData[idx] / 255;
+        }
+        peakHold[i] = val > peakHold[i] ? val : Math.max(0, peakHold[i] - 0.015);
+
+        const barH = Math.max(2 * dpr, val * (h * 0.82));
+        const x = i * barW + gap / 2;
+        const dw = Math.max(1, barW - gap);
+        ctx.fillStyle = grad;
+        ctx.fillRect(x, h - barH, dw, barH);
+
+        if (peakHold[i] > 0.02) {
+          const capY = h - peakHold[i] * (h * 0.82) - 3 * dpr;
+          ctx.fillStyle = '#e2e8f0';
+          ctx.fillRect(x, Math.max(2, capY), dw, 2 * dpr);
+        }
+      }
+    }
+
+    function updateStereoVuMeters() {
+      const readPeakPct = (analyser) => {
+        const buf = new Uint8Array(analyser.fftSize);
+        analyser.getByteTimeDomainData(buf);
+        let peak = 0;
+        for (let i = 0; i < buf.length; i++) {
+          const v = Math.abs(buf[i] - 128) / 128;
+          if (v > peak) peak = v;
+        }
+        return Math.min(100, Math.round(Math.pow(peak, 0.7) * 115));
+      };
+
+      STEM_KEYS.forEach((key) => {
+        const barL = document.getElementById(`vu-${key}-l`);
+        const barR = document.getElementById(`vu-${key}-r`);
+        if (!barL || !barR) return;
+
+        if (!state.isPlaying || state.monitorMode !== 'stems' || !state.liveNodes?.vuAnalysers[key]) {
+          barL.style.height = '0%';
+          barR.style.height = '0%';
+          return;
+        }
+        barL.style.height = `${readPeakPct(state.liveNodes.vuAnalysers[key].l)}%`;
+        barR.style.height = `${readPeakPct(state.liveNodes.vuAnalysers[key].r)}%`;
+      });
+    }
+
+    function animationLoop() {
+      if (state.isPlaying) {
+        el.currentTimeDisplay.textContent = formatTime(getCurrentPlayhead());
+        drawWaveform();
+      }
+      drawSpectrum();
+      updateStereoVuMeters();
+      requestAnimationFrame(animationLoop);
+    }
+
+    /* =========================================================================
+     * 8. FL STUDIO EXPORT SUITE (16/24-BIT WAV, JSZIP STEM PACK, MIDI)
+     * ========================================================================= */
+    function encodeWavPcm(audioBuffer, bitDepth = 16) {
+      const numChannels = audioBuffer.numberOfChannels;
+      const sampleRate = audioBuffer.sampleRate;
+      const numFrames = audioBuffer.length;
+      const bytesPerSample = bitDepth === 24 ? 3 : 2;
+      const blockAlign = numChannels * bytesPerSample;
+      const dataSize = numFrames * blockAlign;
+      const buffer = new ArrayBuffer(44 + dataSize);
+      const view = new DataView(buffer);
+
+      const writeStr = (off, s) => {
+        for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i));
+      };
+
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + dataSize, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true); // PCM
+      view.setUint16(22, numChannels, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * blockAlign, true);
+      view.setUint16(32, blockAlign, true);
+      view.setUint16(34, bitDepth, true);
+      writeStr(36, 'data');
+      view.setUint32(40, dataSize, true);
+
+      const chData = [];
+      for (let c = 0; c < numChannels; c++) chData.push(audioBuffer.getChannelData(c));
+
+      let offset = 44;
+      if (bitDepth === 24) {
+        for (let i = 0; i < numFrames; i++) {
+          for (let c = 0; c < numChannels; c++) {
+            const s = Math.max(-1, Math.min(1, chData[c][i]));
+            let v = s < 0 ? Math.round(s * 0x800000) : Math.round(s * 0x7fffff);
+            view.setUint8(offset, v & 0xff);
+            view.setUint8(offset + 1, (v >> 8) & 0xff);
+            view.setUint8(offset + 2, (v >> 16) & 0xff);
+            offset += 3;
+          }
+        }
+      } else {
+        for (let i = 0; i < numFrames; i++) {
+          for (let c = 0; c < numChannels; c++) {
+            const s = Math.max(-1, Math.min(1, chData[c][i]));
+            const v = s < 0 ? Math.round(s * 0x8000) : Math.round(s * 0x7fff);
+            view.setInt16(offset, v, true);
+            offset += 2;
+          }
+        }
+      }
+      return new Blob([buffer], { type: 'audio/wav' });
+    }
+
+    function triggerDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    }
+
+    function setExportBusy(active, msg = 'Exporting...') {
+      if (active) {
+        el.exportBusyText.textContent = msg;
+        el.exportBusyBadge.classList.remove('hidden');
+        el.exportBusyBadge.classList.add('flex');
+      } else {
+        el.exportBusyBadge.classList.add('hidden');
+        el.exportBusyBadge.classList.remove('flex');
+      }
+    }
+
+    async function exportSingleStem(stemKey) {
+      if (!state.stems || !state.stems[stemKey]) return;
+      setExportBusy(true, `Encoding ${stemKey}...`);
+      await new Promise((r) => setTimeout(r, 30));
+      try {
+        const blob = encodeWavPcm(state.stems[stemKey], state.wavBitDepth);
+        const label = stemKey.charAt(0).toUpperCase() + stemKey.slice(1);
+        const fname = `${state.trackName}_${label}_${state.bpm}BPM.wav`;
+        triggerDownload(blob, fname);
+        showToast(`Downloaded ${fname}`, 'success');
+      } finally {
+        setExportBusy(false);
+      }
+    }
+
+    async function exportCleanInstrumental() {
+      if (!state.stems) return;
+      setExportBusy(true, `Encoding ${state.wavBitDepth}-bit Instrumental...`);
+      await new Promise((r) => setTimeout(r, 30));
+      try {
+        const ctx = ensureAudioContext();
+        // Use current mixer gains if unmuted instrumental stems exist, otherwise clean Drums+Bass+Other
+        const eff = getEffectiveStemGains();
+        const mixGains = (eff.drums + eff.bass + eff.other > 0)
+          ? { drums: eff.drums, bass: eff.bass, other: eff.other, vocals: 0 }
+          : { drums: 1, bass: 1, other: 1, vocals: 0 };
+        const buf = buildCleanInstrumentalBuffer(ctx, state.stems, mixGains);
+        const blob = encodeWavPcm(buf, state.wavBitDepth);
+        const fname = `${state.trackName}_Instrumental_${state.bpm}BPM_${state.wavBitDepth}bit.wav`;
+        triggerDownload(blob, fname);
+        showToast(`Exported ${fname}`, 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Failed to export Instrumental WAV.', 'error');
+      } finally {
+        setExportBusy(false);
+      }
+    }
+
+    async function exportFlStudioZip() {
+      if (!state.stems) return;
+      if (typeof JSZip === 'undefined') {
+        showToast('JSZip library failed to load. Check internet connection.', 'error');
+        return;
+      }
+      setExportBusy(true, 'Building FL Studio ZIP...');
+      await new Promise((r) => setTimeout(r, 40));
+      try {
+        const zip = new JSZip();
+        const ctx = ensureAudioContext();
+        const instBuf = state.instrumentalBuffer || buildCleanInstrumentalBuffer(ctx, state.stems);
+
+        zip.file('00_Instrumental_Mix.wav', encodeWavPcm(instBuf, state.wavBitDepth));
+        zip.file('01_Drums.wav', encodeWavPcm(state.stems.drums, state.wavBitDepth));
+        zip.file('02_Bass.wav', encodeWavPcm(state.stems.bass, state.wavBitDepth));
+        zip.file('03_Other.wav', encodeWavPcm(state.stems.other, state.wavBitDepth));
+        zip.file('04_Vocals.wav', encodeWavPcm(state.stems.vocals, state.wavBitDepth));
+
+        const readme = [
+          `StemForge Studio — FL Studio Stem Pack`,
+          `======================================`,
+          `Track: ${state.trackName}`,
+          `Detected Tempo: ${state.bpm} BPM`,
+          `Format: 44,100 Hz Stereo, ${state.wavBitDepth}-bit PCM WAV`,
+          `AI Model: Meta Hybrid Transformer Demucs (HTDemucs)`,
+          ``,
+          `How to Import into FL Studio:`,
+          `1. Open FL Studio and set the project tempo to ${state.bpm} BPM.`,
+          `2. Extract all files from this ZIP archive.`,
+          `3. Select 01_Drums.wav, 02_Bass.wav, 03_Other.wav, and 04_Vocals.wav`,
+          `   and drag them directly onto separate tracks in the Playlist at Bar 1.`,
+          `4. All stems are sample-accurate and phase-aligned!`,
+        ].join('\r\n');
+
+        zip.file('FL_Studio_Import_README.txt', readme);
+
+        setExportBusy(true, 'Compressing ZIP...');
+        const zipBlob = await zip.generateAsync({ type: 'blob', compression: 'STORE' });
+        const fname = `${state.trackName}_FLStudio_Stems_${state.bpm}BPM.zip`;
+        triggerDownload(zipBlob, fname);
+        showToast(`Exported ${fname}`, 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Failed to generate FL Studio ZIP pack.', 'error');
+      } finally {
+        setExportBusy(false);
+      }
+    }
+
+    // Pitch Tracking & Standard MIDI File (.MID) Generator
+    function detectPitchAutocorrelation(frame, sr) {
+      let rms = 0;
+      for (let i = 0; i < frame.length; i++) rms += frame[i] * frame[i];
+      rms = Math.sqrt(rms / frame.length);
+      if (rms < 0.018) return { midi: -1, rms };
+
+      const minLag = Math.floor(sr / 1100);
+      const maxLag = Math.min(frame.length - 1, Math.floor(sr / 95));
+      let bestLag = -1;
+      let bestCorr = 0;
+      let energy = 0;
+      for (let i = 0; i < frame.length; i++) energy += frame[i] * frame[i];
+
+      for (let lag = minLag; lag <= maxLag; lag++) {
+        let corr = 0;
+        for (let i = 0; i < frame.length - lag; i += 2) corr += frame[i] * frame[i + lag];
+        const norm = (corr * 2) / (energy + 1e-9);
+        if (norm > bestCorr) {
+          bestCorr = norm;
+          bestLag = lag;
+        }
+      }
+      if (bestCorr < 0.45 || bestLag <= 0) return { midi: -1, rms };
+      const freq = sr / bestLag;
+      const midi = Math.round(69 + 12 * Math.log2(freq / 440));
+      if (midi < 36 || midi > 96) return { midi: -1, rms };
+      return { midi, rms };
+    }
+
+    function encodeVlq(val) {
+      let v = Math.max(0, Math.floor(val));
+      const out = [v & 0x7f];
+      v >>= 7;
+      while (v > 0) {
+        out.unshift((v & 0x7f) | 0x80);
+        v >>= 7;
+      }
+      return out;
+    }
+
+    function buildMidiBlob(notes, bpm, title) {
+      const ppq = 480;
+      const ticksPerSec = (ppq * bpm) / 60;
+      const mpqn = Math.round(60000000 / bpm);
+      const events = [];
+
+      notes.forEach((n) => {
+        const sTick = Math.max(0, Math.round(n.start * ticksPerSec));
+        const eTick = Math.max(sTick + 30, Math.round((n.start + n.duration) * ticksPerSec));
+        const vel = Math.max(48, Math.min(120, Math.round(n.velocity * 127)));
+        events.push({ tick: sTick, type: 'on', midi: n.midi, vel });
+        events.push({ tick: eTick, type: 'off', midi: n.midi, vel: 0 });
+      });
+
+      events.sort((a, b) => (a.tick !== b.tick ? a.tick - b.tick : a.type === 'off' ? -1 : 1));
+
+      const track = [];
+      const nameBytes = Array.from(title.slice(0, 40)).map((c) => c.charCodeAt(0) & 0x7f);
+      track.push(0x00, 0xff, 0x03, nameBytes.length, ...nameBytes);
+      track.push(0x00, 0xff, 0x51, 0x03, (mpqn >> 16) & 0xff, (mpqn >> 8) & 0xff, mpqn & 0xff);
+      track.push(0x00, 0xc0, 0x00);
+
+      let lastTick = 0;
+      events.forEach((ev) => {
+        const delta = ev.tick - lastTick;
+        lastTick = ev.tick;
+        track.push(...encodeVlq(delta));
+        if (ev.type === 'on') track.push(0x90, ev.midi & 0x7f, ev.vel & 0x7f);
+        else track.push(0x80, ev.midi & 0x7f, 0x00);
+      });
+      track.push(0x00, 0xff, 0x2f, 0x00);
+
+      const bytes = new Uint8Array(14 + 8 + track.length);
+      const view = new DataView(bytes.buffer);
+      bytes.set([0x4d, 0x54, 0x68, 0x64], 0);
+      view.setUint32(4, 6, false);
+      view.setUint16(8, 0, false);
+      view.setUint16(10, 1, false);
+      view.setUint16(12, ppq, false);
+      bytes.set([0x4d, 0x54, 0x72, 0x6b], 14);
+      view.setUint32(18, track.length, false);
+      bytes.set(track, 22);
+
+      return new Blob([bytes], { type: 'audio/midi' });
+    }
+
+    async function exportMelodyMidi() {
+      const targetBuf = state.stems ? state.stems.vocals : state.originalBuffer;
+      if (!targetBuf) return;
+      setExportBusy(true, 'Tracking melody to MIDI...');
+      await new Promise((r) => setTimeout(r, 30));
+      try {
+        const sr = targetBuf.sampleRate;
+        const ch = targetBuf.getChannelData(0);
+        const frameSize = 2048;
+        const hop = 1024;
+        const frameDur = hop / sr;
+        const maxSamples = Math.min(ch.length, sr * 120);
+
+        const notes = [];
+        let active = null;
+        for (let off = 0; off + frameSize < maxSamples; off += hop) {
+          const { midi, rms } = detectPitchAutocorrelation(ch.subarray(off, off + frameSize), sr);
+          const t = (off / hop) * frameDur;
+          if (midi !== -1) {
+            if (active && Math.abs(active.midi - midi) <= 1) {
+              active.duration = t + frameDur - active.start;
+              active.velocity = Math.max(active.velocity, Math.min(1, rms * 3.2));
+            } else {
+              if (active && active.duration >= 0.08) notes.push(active);
+              active = { midi, start: t, duration: frameDur, velocity: Math.min(1, rms * 3.2) };
+            }
+          } else if (active) {
+            if (active.duration >= 0.08) notes.push(active);
+            active = null;
+          }
+        }
+        if (active && active.duration >= 0.08) notes.push(active);
+        if (notes.length === 0) notes.push({ midi: 60, start: 0, duration: 0.5, velocity: 0.7 });
+
+        const blob = buildMidiBlob(notes, state.bpm, `${state.trackName}_AI_Melody`);
+        const fname = `${state.trackName}_Melody_${state.bpm}BPM.mid`;
+        triggerDownload(blob, fname);
+        showToast(`Exported ${fname} (${notes.length} notes @ ${state.bpm} BPM)`, 'success');
+      } finally {
+        setExportBusy(false);
+      }
+    }
+
+    /* =========================================================================
+     * 9. UI SYNC & EVENT LISTENERS
+     * ========================================================================= */
+    function refreshControlsState() {
+      const hasTrack = Boolean(state.originalBuffer);
+      const hasStems = Boolean(state.stems);
+
+      el.separateBtn.disabled = !hasTrack || state.isSeparating;
+      el.playPauseBtn.disabled = !hasTrack;
+      el.stopBtn.disabled = !hasTrack;
+
+      el.presetInstBtn.disabled = !hasStems;
+      el.presetAcapellaBtn.disabled = !hasStems;
+      el.presetFullBtn.disabled = !hasStems;
+      el.presetDrumsBassBtn.disabled = !hasStems;
+
+      el.exportInstBtn.disabled = !hasStems;
+      el.exportZipBtn.disabled = !hasStems;
+      el.exportMidiBtn.disabled = !hasTrack;
+
+      STEM_KEYS.forEach((k) => {
+        const dlBtn = document.getElementById(`dl-${k}`);
+        if (dlBtn) dlBtn.disabled = !hasStems;
+      });
+
+      if (hasStems) {
+        el.stemsReadyTag.textContent = '4 AI Stems Ready';
+        el.stemsReadyTag.className = 'rounded-md border border-emerald-400/40 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-300';
+        el.trackStatusDot.className = 'h-2 w-2 shrink-0 rounded-full bg-emerald-400';
+      } else {
+        el.stemsReadyTag.textContent = 'Awaiting AI Separation';
+        el.stemsReadyTag.className = 'rounded-md border border-[#242b3a] bg-[#0c0e13] px-2 py-0.5 font-mono text-[10px] font-semibold text-slate-400';
+      }
+
+      if (state.isPlaying) {
+        el.playIcon.classList.add('hidden');
+        el.pauseIcon.classList.remove('hidden');
+      } else {
+        el.playIcon.classList.remove('hidden');
+        el.pauseIcon.classList.add('hidden');
+      }
+
+      if (!hasTrack) {
+        el.playbackSourceBadge.textContent = 'Idle';
+      } else if (state.monitorMode === 'stems') {
+        el.playbackSourceBadge.textContent = 'Monitoring: 4-Stem AI Mixer';
+        el.playbackSourceBadge.className = 'hidden rounded-lg border border-[#ff7a18]/40 bg-[#ff7a18]/10 px-2.5 py-1.5 font-mono text-[11px] font-semibold text-[#ff7a18] sm:inline-block';
+      } else {
+        el.playbackSourceBadge.textContent = 'Monitoring: Original Mix';
+        el.playbackSourceBadge.className = 'hidden rounded-lg border border-[#00d2ff]/40 bg-[#00d2ff]/10 px-2.5 py-1.5 font-mono text-[11px] font-semibold text-[#00d2ff] sm:inline-block';
+      }
+    }
+
+    function refreshMixerUI() {
+      STEM_KEYS.forEach((k) => {
+        const ch = state.mixer[k];
+        const fader = document.getElementById(`fader-${k}`);
+        const val = document.getElementById(`val-${k}`);
+        const mBtn = document.getElementById(`mute-${k}`);
+        const sBtn = document.getElementById(`solo-${k}`);
+
+        const pct = Math.round(ch.gain * 100);
+        fader.value = pct;
+        val.textContent = `${pct}%`;
+
+        mBtn.className = ch.muted
+          ? 'flex-1 rounded-md border border-rose-500/70 bg-rose-500/20 py-1 font-mono text-[11px] font-bold text-rose-400 transition'
+          : 'flex-1 rounded-md border border-[#242b3a] bg-[#141821] py-1 font-mono text-[11px] font-bold text-slate-400 transition hover:text-white';
+
+        sBtn.className = ch.solo
+          ? 'flex-1 rounded-md border border-amber-400/80 bg-amber-400/20 py-1 font-mono text-[11px] font-bold text-amber-300 transition'
+          : 'flex-1 rounded-md border border-[#242b3a] bg-[#141821] py-1 font-mono text-[11px] font-bold text-slate-400 transition hover:text-white';
+      });
+    }
+
+    // Upload Dropzone Events
+    el.dropZone.addEventListener('click', () => el.fileInput.click());
+    el.fileInput.addEventListener('change', (e) => {
+      if (e.target.files?.[0]) {
+        handleAudioFile(e.target.files[0]);
+        e.target.value = '';
+      }
+    });
+    ['dragenter', 'dragover'].forEach((ev) => {
+      el.dropZone.addEventListener(ev, (e) => {
+        e.preventDefault();
+        el.dropZone.classList.add('border-[#ff7a18]', 'bg-[#1a202e]');
+      });
+    });
+    ['dragleave', 'drop'].forEach((ev) => {
+      el.dropZone.addEventListener(ev, (e) => {
+        e.preventDefault();
+        el.dropZone.classList.remove('border-[#ff7a18]', 'bg-[#1a202e]');
+      });
+    });
+    el.dropZone.addEventListener('drop', (e) => {
+      const f = e.dataTransfer?.files?.[0];
+      if (f) handleAudioFile(f);
+    });
+
+    // Primary Actions
+    el.demoTrackBtn.addEventListener('click', generateDemoTrack);
+    el.separateBtn.addEventListener('click', runHtDemucsSeparation);
+
+    // Logs Toggle
+    el.toggleLogsBtn.addEventListener('click', () => el.logDrawer.classList.toggle('hidden'));
+    el.clearLogsBtn.addEventListener('click', () => { el.logOutput.innerHTML = ''; });
+
+    // BPM Manual Override
+    el.bpmInput.addEventListener('change', (e) => {
+      const v = parseFloat(e.target.value);
+      if (Number.isFinite(v)) updateBpmUI(v, 'MANUAL');
+    });
+
+    // Transport Controls
+    el.playPauseBtn.addEventListener('click', () => {
+      if (state.isPlaying) pausePlayback();
+      else startPlayback(state.pauseOffset);
+    });
+    el.stopBtn.addEventListener('click', stopPlayback);
+    el.loopBtn.addEventListener('click', () => {
+      state.isLooping = !state.isLooping;
+      if (state.liveNodes) {
+        state.liveNodes.sources.forEach((s) => { s.loop = state.isLooping; });
+      }
+      el.loopBtn.className = state.isLooping
+        ? 'flex h-10 items-center gap-1.5 rounded-xl border border-[#00d2ff]/50 bg-[#00d2ff]/10 px-3 text-xs font-bold text-[#00d2ff] transition hover:bg-[#00d2ff]/20'
+        : 'flex h-10 items-center gap-1.5 rounded-xl border border-[#242b3a] bg-[#0c0e13] px-3 text-xs font-bold text-slate-400 transition hover:text-white';
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
+        e.preventDefault();
+        if (!state.originalBuffer) return;
+        if (state.isPlaying) pausePlayback();
+        else startPlayback(state.pauseOffset);
+      }
+    });
+
+    // Interactive Waveform Seek (Mouse & Touch)
+    let isSeeking = false;
+    function seekFromClientX(clientX) {
+      const dur = getActiveDuration();
+      if (!dur) return;
+      const rect = el.waveformCanvas.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+      seekTo(ratio * dur);
+    }
+    el.waveformCanvas.addEventListener('mousedown', (e) => { isSeeking = true; seekFromClientX(e.clientX); });
+    window.addEventListener('mousemove', (e) => { if (isSeeking) seekFromClientX(e.clientX); });
+    window.addEventListener('mouseup', () => { isSeeking = false; });
+    el.waveformCanvas.addEventListener('touchstart', (e) => {
+      if (e.touches[0]) { isSeeking = true; seekFromClientX(e.touches[0].clientX); }
+    }, { passive: true });
+    el.waveformCanvas.addEventListener('touchmove', (e) => {
+      if (isSeeking && e.touches[0]) seekFromClientX(e.touches[0].clientX);
+    }, { passive: true });
+    window.addEventListener('touchend', () => { isSeeking = false; });
+
+    // 4-Channel Mixer Controls
+    function switchToStemsModeIfNeeded() {
+      if (!state.stems) return;
+      if (state.monitorMode !== 'stems') {
+        const pos = getCurrentPlayhead();
+        const wasPlaying = state.isPlaying;
+        state.monitorMode = 'stems';
+        refreshControlsState();
+        if (wasPlaying) startPlayback(pos);
+      }
+    }
+
+    STEM_KEYS.forEach((key) => {
+      const fader = document.getElementById(`fader-${key}`);
+      const mBtn = document.getElementById(`mute-${key}`);
+      const sBtn = document.getElementById(`solo-${key}`);
+      const dlBtn = document.getElementById(`dl-${key}`);
+
+      fader.addEventListener('input', (e) => {
+        const pct = Number(e.target.value);
+        state.mixer[key].gain = pct / 100;
+        if (pct > 0 && state.mixer[key].muted) state.mixer[key].muted = false;
+        refreshMixerUI();
+        switchToStemsModeIfNeeded();
+        syncLiveMixerGains();
+      });
+
+      mBtn.addEventListener('click', () => {
+        state.mixer[key].muted = !state.mixer[key].muted;
+        if (state.mixer[key].muted) state.mixer[key].solo = false;
+        refreshMixerUI();
+        switchToStemsModeIfNeeded();
+        syncLiveMixerGains();
+      });
+
+      sBtn.addEventListener('click', () => {
+        state.mixer[key].solo = !state.mixer[key].solo;
+        if (state.mixer[key].solo) {
+          state.mixer[key].muted = false;
+          if (state.mixer[key].gain === 0) state.mixer[key].gain = 1.0;
+        }
+        refreshMixerUI();
+        switchToStemsModeIfNeeded();
+        syncLiveMixerGains();
+      });
+
+      dlBtn.addEventListener('click', () => exportSingleStem(key));
+    });
+
+    // Mixer Presets
+    el.presetInstBtn.addEventListener('click', () => {
+      state.mixer = {
+        drums:  { gain: 1.0, muted: false, solo: false },
+        bass:   { gain: 1.0, muted: false, solo: false },
+        other:  { gain: 1.0, muted: false, solo: false },
+        vocals: { gain: 0.0, muted: true,  solo: false },
+      };
+      refreshMixerUI();
+      switchToStemsModeIfNeeded();
+      syncLiveMixerGains();
+      showToast('Preset: Instrumental Only (Vocals muted).', 'info');
+    });
+
+    el.presetAcapellaBtn.addEventListener('click', () => {
+      state.mixer = {
+        drums:  { gain: 1.0, muted: false, solo: false },
+        bass:   { gain: 1.0, muted: false, solo: false },
+        other:  { gain: 1.0, muted: false, solo: false },
+        vocals: { gain: 1.0, muted: false, solo: true  },
+      };
+      refreshMixerUI();
+      switchToStemsModeIfNeeded();
+      syncLiveMixerGains();
+      showToast('Preset: Acapella Only (Vocals soloed).', 'info');
+    });
+
+    el.presetFullBtn.addEventListener('click', () => {
+      const pos = getCurrentPlayhead();
+      const wasPlaying = state.isPlaying;
+      state.monitorMode = 'original';
+      state.mixer = {
+        drums:  { gain: 1.0, muted: false, solo: false },
+        bass:   { gain: 1.0, muted: false, solo: false },
+        other:  { gain: 1.0, muted: false, solo: false },
+        vocals: { gain: 1.0, muted: false, solo: false },
+      };
+      refreshMixerUI();
+      refreshControlsState();
+      if (wasPlaying) startPlayback(pos);
+      drawWaveform();
+      showToast('Preset: Full Mix (Original Audio).', 'info');
+    });
+
+    el.presetDrumsBassBtn.addEventListener('click', () => {
+      state.mixer = {
+        drums:  { gain: 1.0, muted: false, solo: false },
+        bass:   { gain: 1.0, muted: false, solo: false },
+        other:  { gain: 1.0, muted: true,  solo: false },
+        vocals: { gain: 0.0, muted: true,  solo: false },
+      };
+      refreshMixerUI();
+      switchToStemsModeIfNeeded();
+      syncLiveMixerGains();
+      showToast('Preset: Drums + Bass Rhythm Section.', 'info');
+    });
+
+    // Export Controls & Bit Depth
+    function setBitDepth(bits) {
+      state.wavBitDepth = bits;
+      el.instFormatSub.textContent = `${bits}-bit PCM .WAV`;
+      if (bits === 16) {
+        el.bit16Btn.className = 'rounded-md bg-[#ff7a18] px-2 py-1 font-bold text-[#0c0e13] transition';
+        el.bit24Btn.className = 'rounded-md px-2 py-1 font-semibold text-slate-400 transition hover:text-white';
+      } else {
+        el.bit24Btn.className = 'rounded-md bg-[#ff7a18] px-2 py-1 font-bold text-[#0c0e13] transition';
+        el.bit16Btn.className = 'rounded-md px-2 py-1 font-semibold text-slate-400 transition hover:text-white';
+      }
+    }
+    el.bit16Btn.addEventListener('click', () => setBitDepth(16));
+    el.bit24Btn.addEventListener('click', () => setBitDepth(24));
+    el.exportInstBtn.addEventListener('click', exportCleanInstrumental);
+    el.exportZipBtn.addEventListener('click', exportFlStudioZip);
+    el.exportMidiBtn.addEventListener('click', exportMelodyMidi);
+
+    // Settings Modal
+    el.engineSettingsBtn.addEventListener('click', () => {
+      checkModelCache();
+      el.settingsModal.classList.remove('hidden');
+      el.settingsModal.classList.add('flex');
+    });
+    const closeSettings = () => {
+      el.settingsModal.classList.add('hidden');
+      el.settingsModal.classList.remove('flex');
+    };
+    el.closeSettingsBtn.addEventListener('click', closeSettings);
+    el.saveSettingsBtn.addEventListener('click', closeSettings);
+    el.settingsModal.addEventListener('click', (e) => {
+      if (e.target === el.settingsModal) closeSettings();
+    });
+
+    el.forceWasmToggle.addEventListener('change', (e) => {
+      state.forceWasm = e.target.checked;
+      localStorage.setItem('stemforge_force_wasm', String(state.forceWasm));
+      refreshHardwareBadge();
+      showToast(state.forceWasm ? 'Forced WASM CPU mode.' : 'WebGPU acceleration enabled (when supported).', 'info');
+    });
+
+    el.lowMemToggle.addEventListener('change', (e) => {
+      state.lowMemMode = e.target.checked;
+      localStorage.setItem('stemforge_low_mem', String(state.lowMemMode));
+    });
+
+    el.browseModelBtn.addEventListener('click', () => el.localModelInput.click());
+    el.localModelInput.addEventListener('change', (e) => {
+      const f = e.target.files?.[0];
+      if (f) {
+        state.localModelFile = f;
+        el.localModelName.textContent = f.name;
+        showToast(`Selected local ONNX model: ${f.name}`, 'success');
+      }
+    });
+
+    el.clearCacheBtn.addEventListener('click', async () => {
+      if ('caches' in window) {
+        await caches.delete(CACHE_NAME);
+        await checkModelCache();
+        showToast('Cleared cached HTDemucs model from browser storage.', 'info');
+      }
+    });
+
+    // Responsive Canvas Resize & Boot
+    window.addEventListener('resize', resizeCanvases);
+    detectHardware();
+    checkModelCache();
+    refreshMixerUI();
+    refreshControlsState();
+    resizeCanvases();
+    requestAnimationFrame(animationLoop);
+  </script>
+</body>
+</html>
