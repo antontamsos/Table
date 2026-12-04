@@ -110,3 +110,463 @@
       padding: 10px 14px;
       font-size: 13px;
       font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    button:disabled { opacity: 0.55; cursor: wait; }
+    .btn-primary {
+      flex: 1;
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-demo {
+      background: #e8f0fe;
+      color: var(--accent);
+    }
+    .status-msg {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 8px;
+      min-height: 16px;
+      line-height: 1.4;
+    }
+    .status-msg.error { color: #d93025; }
+
+    /* Google Discover Feed Section */
+    .discover-label {
+      padding: 6px 20px 4px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+    }
+    .feed {
+      padding: 8px 12px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .discover-card {
+      background: var(--card);
+      border-radius: 20px;
+      padding: 16px;
+      box-shadow: 0 1px 3px rgba(60,64,67,0.12);
+    }
+    .card-link {
+      text-decoration: none;
+      color: inherit;
+      display: block;
+    }
+    .card-image-wrap {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #e8eaed;
+      margin-bottom: 12px;
+    }
+    .card-image-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .card-headline {
+      font-size: 19px;
+      line-height: 1.3;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 8px;
+      letter-spacing: -0.2px;
+    }
+    .card-summary {
+      font-size: 14px;
+      line-height: 1.48;
+      color: #3c4043;
+      margin-bottom: 12px;
+    }
+    .card-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 8px;
+      border-top: 1px solid #f1f3f4;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .publisher-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .pub-icon {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #1877f2;
+      color: #fff;
+      font-weight: 700;
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .pub-name {
+      font-weight: 600;
+      color: var(--text);
+    }
+    .action-group {
+      display: flex;
+      gap: 12px;
+    }
+    .icon-btn {
+      background: none;
+      padding: 4px;
+      color: var(--muted);
+      font-size: 15px;
+    }
+    .icon-btn.liked { color: #ea4335; }
+  </style>
+</head>
+<body>
+
+  <div class="iphone-shell">
+    <div class="status-bar">
+      <span>9:41</span>
+      <span>5G 100%</span>
+    </div>
+
+    <div class="google-header">
+      <div class="google-logo">
+        <span class="g-b">G</span><span class="g-r">o</span><span class="g-y">o</span><span class="g-b">g</span><span class="g-g">l</span><span class="g-r">e</span>
+      </div>
+      <div style="font-size:12px;color:#5f6368;">Facebook Page / URL → Discover News Feed</div>
+    </div>
+
+    <div class="composer">
+      <div class="search-pill">
+        <input id="fbUrl" type="text" placeholder="Facebook page name or URL (e.g. NASA or https://...)" />
+      </div>
+
+      <details id="optionsPanel">
+        <summary>Optional: Paste Post Text, Image, or Gemini API Key</summary>
+        <textarea id="fallbackText" class="extra-input" rows="3"
+          placeholder="If Facebook's login wall blocks the link, paste the post text here..."></textarea>
+        <input id="customImg" class="extra-input" type="url"
+          placeholder="Optional custom image URL (https://...)" />
+        <input id="apiKey" class="extra-input" type="password"
+          placeholder="Optional Gemini API Key for AI headline rewriting" />
+      </details>
+
+      <div class="btn-row">
+        <button id="genBtn" class="btn-primary" onclick="handleGenerate()">Generate News Card</button>
+        <button class="btn-demo" onclick="addDemoCard()">Add Demo</button>
+      </div>
+      <div id="statusMsg" class="status-msg"></div>
+    </div>
+
+    <div class="discover-label">
+      <span>Discover</span>
+      <span>⚙️</span>
+    </div>
+
+    <div id="feed" class="feed"></div>
+  </div>
+
+  <script>
+    const FALLBACK_IMG = "https://images.unsplash.com/photo-1504711434969-e33886168f5c?auto=format&fit=crop&w=900&q=80";
+
+    // Allow Enter key in the URL box
+    document.getElementById("fbUrl").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") handleGenerate();
+    });
+
+    // Turn "NASA", "facebook.com/NASA", or full URLs into a valid https:// URL
+    function normalizeUrl(input) {
+      const trimmed = input.trim();
+      if (!trimmed) return "";
+      if (/^https?:\/\//i.test(trimmed)) return trimmed;
+      if (trimmed.includes(".")) return "https://" + trimmed;
+      return `https://www.facebook.com/${encodeURIComponent(trimmed)}`;
+    }
+
+    function extractPageName(url) {
+      try {
+        const u = new URL(url);
+        const parts = u.pathname.split("/").filter(Boolean);
+        if (u.hostname.includes("facebook.com") || u.hostname.includes("fb.com")) {
+          const skip = ["pages", "pg", "groups", "watch", "share", "permalink.php", "profile.php"];
+          const slug = parts.find(p => !skip.includes(p.toLowerCase()));
+          if (slug) return decodeURIComponent(slug).replace(/[-_.]+/g, " ");
+          return "Facebook Page";
+        }
+        return u.hostname.replace(/^www\./, "");
+      } catch {
+        return "News Update";
+      }
+    }
+
+    function isBlockedByFacebook(text) {
+      if (!text) return true;
+      const lower = text.toLowerCase();
+      return (
+        lower === "facebook" ||
+        lower.includes("log into facebook") ||
+        lower.includes("log in or sign up to view") ||
+        lower.includes("see posts, photos and more on facebook")
+      );
+    }
+
+    // Primary fetcher (Microlink) + Secondary fallback (AllOrigins OpenGraph parser)
+    async function fetchUrlMetadata(url) {
+      if (!url) return {};
+      const fallbackPub = extractPageName(url);
+
+      // 1. Try Microlink
+      try {
+        const res = await fetch(`https://api.microlink.io/?url=${encodeURIComponent(url)}`);
+        const json = await res.json();
+        if (json.status === "success" && json.data) {
+          const title = json.data.title || "";
+          const description = json.data.description || "";
+          const image = json.data.image?.url || json.data.logo?.url || "";
+          if (!isBlockedByFacebook(title) || !isBlockedByFacebook(description)) {
+            return {
+              title,
+              description,
+              image,
+              publisher: json.data.publisher && json.data.publisher !== "Facebook"
+                ? json.data.publisher
+                : fallbackPub
+            };
+          }
+        }
+      } catch (_) {}
+
+      // 2. Fallback: fetch raw HTML via CORS proxy and parse OpenGraph meta tags
+      try {
+        const res = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(url)}`);
+        const data = await res.json();
+        if (data?.contents) {
+          const doc = new DOMParser().parseFromString(data.contents, "text/html");
+          const getMeta = (prop) =>
+            doc.querySelector(`meta[property="${prop}"]`)?.content ||
+            doc.querySelector(`meta[name="${prop}"]`)?.content || "";
+
+          const title = getMeta("og:title") || doc.title || "";
+          const description = getMeta("og:description") || getMeta("description") || "";
+          const image = getMeta("og:image") || "";
+
+          if (!isBlockedByFacebook(title) || !isBlockedByFacebook(description)) {
+            return { title, description, image, publisher: fallbackPub };
+          }
+        }
+      } catch (_) {}
+
+      return { publisher: fallbackPub, blocked: true };
+    }
+
+    async function rewriteAsNews(rawText, publisher, apiKey) {
+      const cleaned = rawText.replace(/\s+/g, " ").trim();
+
+      if (apiKey) {
+        try {
+          const resp = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                contents: [{
+                  parts: [{
+                    text: `Rewrite this post from "${publisher}" into a Google Discover mobile news card. Return valid JSON with keys "headline" (punchy journalistic headline, max 12 words) and "summary" (1-2 crisp sentences, max 35 words).\n\nPost:\n${cleaned}`
+                  }]
+                }],
+                generationConfig: { responseMimeType: "application/json" }
+              })
+            }
+          );
+          const data = await resp.json();
+          const textOut = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (textOut) {
+            const parsed = JSON.parse(textOut.replace(/```json|```/g, "").trim());
+            if (parsed.headline) return parsed;
+          }
+        } catch (err) {
+          console.warn("Gemini API fallback triggered:", err);
+        }
+      }
+
+      // Smart local headline & summary formatter (works with no API key)
+      const sentences = cleaned.split(/(?<=[.!?])\s+/).filter(Boolean);
+      let firstSentence = (sentences[0] || cleaned).replace(/[!]+/g, "").trim();
+      if (firstSentence.length > 82) {
+        firstSentence = firstSentence.slice(0, 79).trim() + "...";
+      }
+
+      const headline = firstSentence.length > 15
+        ? firstSentence
+        : `Latest Update From ${publisher}`;
+
+      const rest = sentences.slice(1, 3).join(" ") || sentences[0] || "";
+      const summary = rest.length > 180 ? rest.slice(0, 177) + "..." : rest;
+
+      return { headline, summary };
+    }
+
+    function renderCard({ publisher, headline, summary, imageUrl, sourceUrl }) {
+      const feed = document.getElementById("feed");
+      const card = document.createElement("article");
+      card.className = "discover-card";
+
+      const link = document.createElement("a");
+      link.className = "card-link";
+      if (sourceUrl) {
+        link.href = sourceUrl;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+      } else {
+        link.href = "javascript:void(0)";
+      }
+
+      // Google Discover iPhone style: 16:9 image on top, bold headline underneath
+      const imgWrap = document.createElement("div");
+      imgWrap.className = "card-image-wrap";
+      const img = document.createElement("img");
+      img.src = imageUrl || FALLBACK_IMG;
+      img.alt = headline;
+      img.onerror = () => { img.src = FALLBACK_IMG; };
+      imgWrap.appendChild(img);
+
+      const h2 = document.createElement("h2");
+      h2.className = "card-headline";
+      h2.textContent = headline;
+
+      const p = document.createElement("p");
+      p.className = "card-summary";
+      p.textContent = summary;
+
+      link.append(imgWrap, h2, p);
+
+      const footer = document.createElement("div");
+      footer.className = "card-footer";
+
+      const pubRow = document.createElement("div");
+      pubRow.className = "publisher-row";
+
+      const icon = document.createElement("div");
+      icon.className = "pub-icon";
+      icon.textContent = (sourceUrl && sourceUrl.includes("facebook.com")) ? "f" : publisher[0].toUpperCase();
+
+      const pubName = document.createElement("span");
+      pubName.className = "pub-name";
+      pubName.textContent = publisher;
+
+      const time = document.createElement("span");
+      time.textContent = "• Just now";
+
+      pubRow.append(icon, pubName, time);
+
+      const actions = document.createElement("div");
+      actions.className = "action-group";
+
+      const likeBtn = document.createElement("button");
+      likeBtn.className = "icon-btn";
+      likeBtn.textContent = "♥";
+      likeBtn.title = "Like";
+      likeBtn.onclick = () => likeBtn.classList.toggle("liked");
+
+      const shareBtn = document.createElement("button");
+      shareBtn.className = "icon-btn";
+      shareBtn.textContent = "⤴";
+      shareBtn.title = "Copy link";
+      shareBtn.onclick = () => {
+        navigator.clipboard?.writeText(sourceUrl || window.location.href);
+        shareBtn.textContent = "✓";
+        setTimeout(() => (shareBtn.textContent = "⤴"), 1200);
+      };
+
+      actions.append(likeBtn, shareBtn);
+      footer.append(pubRow, actions);
+
+      card.append(link, footer);
+      feed.prepend(card);
+    }
+
+    async function handleGenerate() {
+      const rawInput = document.getElementById("fbUrl").value;
+      const url = normalizeUrl(rawInput);
+      const fallbackText = document.getElementById("fallbackText").value.trim();
+      const customImg = document.getElementById("customImg").value.trim();
+      const apiKey = document.getElementById("apiKey").value.trim();
+      const status = document.getElementById("statusMsg");
+      const btn = document.getElementById("genBtn");
+
+      status.classList.remove("error");
+
+      if (!url && !fallbackText) {
+        status.textContent = "Enter a Facebook page/URL or paste post text in Options.";
+        status.classList.add("error");
+        return;
+      }
+
+      btn.disabled = true;
+      status.textContent = "Fetching preview & building Discover card...";
+
+      try {
+        const meta = url ? await fetchUrlMetadata(url) : {};
+        const fetchedText = [meta.title, meta.description]
+          .filter(t => t && !isBlockedByFacebook(t))
+          .join(". ");
+
+        const combinedText = fallbackText || fetchedText;
+
+        if (!combinedText) {
+          document.getElementById("optionsPanel").open = true;
+          document.getElementById("fallbackText").focus();
+          status.textContent = "Facebook's login wall blocked automatic preview for this link. Paste the post text in the box above and click Generate again.";
+          status.classList.add("error");
+          return;
+        }
+
+        const publisher = meta.publisher || extractPageName(url) || "Facebook Update";
+        const article = await rewriteAsNews(combinedText, publisher, apiKey);
+
+        renderCard({
+          publisher,
+          headline: article.headline,
+          summary: article.summary,
+          imageUrl: customImg || meta.image || FALLBACK_IMG,
+          sourceUrl: url
+        });
+
+        // Clear one-time inputs so the next URL fetches fresh data
+        document.getElementById("fallbackText").value = "";
+        document.getElementById("customImg").value = "";
+        status.textContent = "Added to your Discover feed.";
+      } catch (err) {
+        status.textContent = "Error: " + err.message;
+        status.classList.add("error");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    // Renders a sample card directly without polluting the form inputs
+    function addDemoCard() {
+      renderCard({
+        publisher: "Bay Area Transit",
+        headline: "Express Electric Ferries Launch With 20-Minute Crossings and Free Wi-Fi",
+        summary: "Starting Saturday, new high-speed electric ferries will cut bay commuter travel times in half while offering complimentary onboard Wi-Fi.",
+        imageUrl: "https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=900&q=80",
+        sourceUrl: "https://www.facebook.com"
+      });
+    }
+
+    // Seed one sample card on load
+    addDemoCard();
+  </script>
+</body>
+</html>
