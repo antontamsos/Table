@@ -1,1 +1,1639 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Remix Vocal Studio — Guide Vocal & AI Mix DAW</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Be Vietnam Pro (for crisp Vietnamese diacritics) & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
 
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Be Vietnam Pro"', 'Inter', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            studio: {
+              bg: '#0b0f19',
+              card: '#131a2a',
+              cardHover: '#192236',
+              border: '#1f2b42',
+              cyan: '#06b6d4',
+              emerald: '#10b981',
+              violet: '#8b5cf6',
+              red: '#ef4444',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Custom sleek studio scrollbars and range sliders */
+    body {
+      background-color: #0b0f19;
+      color: #e2e8f0;
+      font-family: 'Be Vietnam Pro', 'Inter', sans-serif;
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b0f19;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1f2b42;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #334155;
+    }
+
+    /* Studio Range Sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 9999px;
+      background: #1e293b;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background: #e2e8f0;
+      border: 2px solid #0b0f19;
+      margin-top: -5px;
+      box-shadow: 0 0 8px rgba(0, 0, 0, 0.5);
+      transition: transform 0.12s ease, background-color 0.12s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    .slider-cyan::-webkit-slider-thumb { background: #22d3ee; }
+    .slider-emerald::-webkit-slider-thumb { background: #34d399; }
+    .slider-violet::-webkit-slider-thumb { background: #a78bfa; }
+
+    /* Glowing Record Pulse */
+    @keyframes recPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+      50% { box-shadow: 0 0 0 12px rgba(239, 68, 68, 0); }
+    }
+    .recording-pulse {
+      animation: recPulse 1.4s infinite;
+    }
+
+    /* Waveform Canvas */
+    .waveform-canvas {
+      display: block;
+      width: 100%;
+      height: 96px;
+      cursor: pointer;
+      touch-action: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
+
+  <!-- Countdown Overlay (3-2-1 before recording) -->
+  <div id="countdownOverlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm">
+    <div class="text-center">
+      <div id="countdownNumber" class="text-8xl font-bold text-red-500 drop-shadow-[0_0_30px_rgba(239,68,68,0.8)] font-mono">3</div>
+      <p class="mt-3 text-slate-300 text-lg font-medium tracking-wide">Get ready to sing...</p>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Header & 3-Step Workflow Bar -->
+  <header class="border-b border-studio-border bg-studio-card/90 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500 to-violet-600 flex items-center justify-center shadow-lg shadow-cyan-500/20 shrink-0">
+          <!-- Waveform / Mic Icon -->
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white flex items-center gap-2">
+            Remix Vocal Studio
+            <span class="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">DAW</span>
+          </h1>
+          <p class="text-xs text-slate-400">Record Guide Vocals • Export Dry for Applio / Kits.AI • Mix Final Track</p>
+        </div>
+      </div>
+
+      <!-- 3-Step Workflow Pill Bar -->
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-900/90 border border-studio-border text-slate-200">
+          <span class="w-5 h-5 rounded-full bg-cyan-500/20 text-cyan-300 font-bold flex items-center justify-center text-[11px]">1</span>
+          <span>Upload Beat &amp; Record Guide</span>
+        </div>
+        <span class="text-slate-600 hidden sm:inline">→</span>
+        <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-900/90 border border-studio-border text-slate-200">
+          <span class="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold flex items-center justify-center text-[11px]">2</span>
+          <span>Export Dry Vocal for Applio / Kits.AI</span>
+        </div>
+        <span class="text-slate-600 hidden sm:inline">→</span>
+        <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-900/90 border border-studio-border text-slate-200">
+          <span class="w-5 h-5 rounded-full bg-violet-500/20 text-violet-300 font-bold flex items-center justify-center text-[11px]">3</span>
+          <span>Drop AI Vocal Back In &amp; Export Mix</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Headphone Reminder Banner -->
+    <div class="bg-amber-500/10 border-t border-amber-500/20 px-4 py-1.5">
+      <div class="max-w-[1600px] mx-auto flex items-center justify-center gap-2 text-xs text-amber-200/90">
+        <svg class="w-4 h-4 text-amber-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 18v-6a9 9 0 0118 0v6M3 18a3 3 0 003 3h1a1 1 0 001-1v-4a1 1 0 00-1-1H6a3 3 0 00-3 3zm18 0a3 3 0 01-3 3h-1a1 1 0 01-1-1v-4a1 1 0 011-1h1a3 3 0 013 3z" />
+        </svg>
+        <span><strong>Pro Tip:</strong> Always wear <strong>headphones</strong> while recording your guide vocal so the instrumental doesn't bleed into your microphone. Clean dry vocals give Applio &amp; Kits.AI the best results!</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Two-Column Responsive Studio Layout -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto p-4 sm:p-6 grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+
+    <!-- LEFT COLUMN: Studio Deck & Multitrack Mixer (7 cols on XL) -->
+    <section class="xl:col-span-7 flex flex-col gap-5">
+
+      <!-- Master Transport Bar -->
+      <div class="bg-studio-card border border-studio-border rounded-2xl p-4 shadow-xl">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <!-- Transport Buttons -->
+          <div class="flex items-center gap-2.5">
+            <button id="btnPlayPause" class="px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-sm flex items-center gap-2 transition active:scale-95 shadow-lg shadow-cyan-500/20">
+              <svg id="iconPlay" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+              <svg id="iconPause" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+              <span id="playPauseLabel">Play</span>
+            </button>
+
+            <button id="btnStop" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition active:scale-95" title="Stop & Return to Start">
+              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg>
+            </button>
+
+            <button id="btnRecord" class="px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-semibold text-sm flex items-center gap-2 transition active:scale-95 shadow-lg shadow-red-600/20">
+              <span id="recDot" class="w-2.5 h-2.5 rounded-full bg-white"></span>
+              <span id="recordLabel">Record</span>
+            </button>
+
+            <button id="btnLoop" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 border border-slate-700 transition active:scale-95" title="Toggle Loop">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 1l4 4-4 4M3 11V9a4 4 0 014-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 01-4 4H3" />
+              </svg>
+            </button>
+          </div>
+
+          <!-- Time Display & Countdown Toggle -->
+          <div class="flex items-center gap-4">
+            <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
+              <input id="chkCountdown" type="checkbox" checked class="w-4 h-4 rounded bg-slate-800 border-slate-600 text-red-500 focus:ring-0" />
+              <span>3s Count-in</span>
+            </label>
+
+            <div class="px-3.5 py-2 rounded-xl bg-slate-950 border border-studio-border font-mono text-sm text-cyan-300 tracking-wider">
+              <span id="timeCurrent">00:00.0</span>
+              <span class="text-slate-600 mx-1">/</span>
+              <span id="timeTotal" class="text-slate-400">00:00.0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Global Scrubber + Live VU Meter -->
+        <div class="mt-4 flex flex-col sm:flex-row sm:items-center gap-3">
+          <div class="flex-1 flex items-center gap-2">
+            <span class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">Seek</span>
+            <input id="globalScrubber" type="range" min="0" max="1000" value="0" class="w-full slider-cyan" />
+          </div>
+          <!-- Live Level Meter -->
+          <div class="flex items-center gap-2 sm:w-44 shrink-0">
+            <span class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">Level</span>
+            <div class="flex-1 h-2.5 bg-slate-950 rounded-full overflow-hidden border border-slate-800 p-0.5">
+              <div id="vuMeterBar" class="h-full w-0 rounded-full bg-gradient-to-r from-emerald-400 via-amber-400 to-red-500 transition-[width] duration-75"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TRACK 1: Instrumental Track -->
+      <div id="instDropZone" class="bg-studio-card border border-studio-border rounded-2xl p-4 shadow-xl transition-colors">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+          <div class="flex items-center gap-2.5">
+            <span class="w-2.5 h-6 rounded-full bg-cyan-400"></span>
+            <div>
+              <h2 class="text-sm font-bold text-white flex items-center gap-2">
+                Track 1 — Instrumental
+                <span id="instFileName" class="text-xs font-normal text-slate-400 truncate max-w-[180px] sm:max-w-[260px]">No beat loaded</span>
+              </h2>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <label class="px-3 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 text-xs font-semibold cursor-pointer transition">
+              Upload Beat
+              <input id="instFileInput" type="file" accept="audio/*" class="hidden" />
+            </label>
+            <button id="btnInstMute" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold border border-slate-700 transition" title="Mute Instrumental">M</button>
+            <button id="btnInstSolo" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold border border-slate-700 transition" title="Solo Instrumental">S</button>
+          </div>
+        </div>
+
+        <!-- Instrumental Waveform Canvas -->
+        <div class="relative rounded-xl bg-slate-950/90 border border-studio-border overflow-hidden">
+          <canvas id="instCanvas" class="waveform-canvas"></canvas>
+          <div id="instEmptyState" class="absolute inset-0 flex items-center justify-center pointer-events-none">
+            <p class="text-xs text-slate-500">Drag &amp; drop an instrumental (MP3, WAV, OGG, M4A) here or click "Upload Beat"</p>
+          </div>
+        </div>
+
+        <!-- Track 1 Volume -->
+        <div class="mt-3 flex items-center gap-3">
+          <span class="text-xs text-slate-400 w-16">Volume</span>
+          <input id="instVolSlider" type="range" min="0" max="150" value="100" class="flex-1 slider-cyan" />
+          <span id="instVolVal" class="text-xs font-mono text-cyan-300 w-11 text-right">100%</span>
+        </div>
+      </div>
+
+      <!-- TRACK 2: Vocal Track (Guide or AI Vocal) -->
+      <div id="vocalDropZone" class="bg-studio-card border border-studio-border rounded-2xl p-4 shadow-xl transition-colors">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+          <div class="flex items-center gap-2.5">
+            <span class="w-2.5 h-6 rounded-full bg-emerald-400"></span>
+            <div>
+              <h2 class="text-sm font-bold text-white flex items-center gap-2">
+                Track 2 — Vocal (Guide / AI)
+                <span id="vocalFileName" class="text-xs font-normal text-slate-400 truncate max-w-[180px] sm:max-w-[260px]">No vocal recorded or loaded</span>
+              </h2>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <label class="px-3 py-1.5 rounded-lg bg-violet-500/15 hover:bg-violet-500/25 text-violet-300 border border-violet-500/30 text-xs font-semibold cursor-pointer transition" title="Drop your converted Applio or Kits.AI vocal here">
+              Load AI Vocal
+              <input id="vocalFileInput" type="file" accept="audio/*" class="hidden" />
+            </label>
+            <button id="btnClearVocal" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-red-500/20 hover:text-red-300 hover:border-red-500/30 text-slate-400 text-xs font-semibold border border-slate-700 transition" title="Clear Vocal Track">Clear</button>
+            <button id="btnVocalMute" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold border border-slate-700 transition" title="Mute Vocal">M</button>
+            <button id="btnVocalSolo" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold border border-slate-700 transition" title="Solo Vocal">S</button>
+          </div>
+        </div>
+
+        <!-- Vocal Waveform Canvas -->
+        <div class="relative rounded-xl bg-slate-950/90 border border-studio-border overflow-hidden">
+          <canvas id="vocalCanvas" class="waveform-canvas"></canvas>
+          <div id="vocalEmptyState" class="absolute inset-0 flex items-center justify-center pointer-events-none">
+            <p class="text-xs text-slate-500">Hit "Record" to sing your guide vocal, or drop your converted Applio / Kits.AI vocal here</p>
+          </div>
+        </div>
+
+        <!-- Track 2 Volume -->
+        <div class="mt-3 flex items-center gap-3">
+          <span class="text-xs text-slate-400 w-16">Volume</span>
+          <input id="vocalVolSlider" type="range" min="0" max="150" value="100" class="flex-1 slider-emerald" />
+          <span id="vocalVolVal" class="text-xs font-mono text-emerald-300 w-11 text-right">100%</span>
+        </div>
+
+        <!-- Latency / Sync Offset Control -->
+        <div class="mt-3 pt-3 border-t border-studio-border/80 flex flex-col gap-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
+              Sync Offset (Mic Latency Alignment)
+              <span id="syncOffsetVal" class="font-mono text-emerald-300 bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-500/20">0 ms</span>
+            </span>
+            <div class="flex items-center gap-1.5">
+              <button id="btnSyncMinus" class="px-2 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-xs font-mono text-slate-300 border border-slate-700">-10ms</button>
+              <button id="btnSyncReset" class="px-2 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 border border-slate-700">Reset</button>
+              <button id="btnSyncPlus" class="px-2 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-xs font-mono text-slate-300 border border-slate-700">+10ms</button>
+            </div>
+          </div>
+          <input id="syncOffsetSlider" type="range" min="-500" max="500" value="0" step="5" class="w-full slider-emerald" />
+        </div>
+
+        <!-- Microphone Settings -->
+        <div class="mt-3 pt-3 border-t border-studio-border/80 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2 flex-1 min-w-[200px]">
+            <span class="text-xs text-slate-400 shrink-0">Mic:</span>
+            <select id="micSelect" class="flex-1 bg-slate-950 border border-studio-border rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-cyan-500">
+              <option value="">Default Microphone</option>
+            </select>
+          </div>
+          <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none" title="Disables browser echo cancellation, auto-gain, and noise suppression for cleaner singing capture">
+            <input id="chkRawMic" type="checkbox" checked class="w-4 h-4 rounded bg-slate-800 border-slate-600 text-emerald-500 focus:ring-0" />
+            <span>Raw Mic Mode <span class="text-slate-500">(Best for singing)</span></span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Vocal Mixing FX Rack -->
+      <div class="bg-studio-card border border-studio-border rounded-2xl p-4 shadow-xl">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-sm font-bold text-white">Vocal Mixing FX Rack</h2>
+            <p class="text-[11px] text-slate-400">Applies to Playback &amp; Final Mix Export (automatically bypassed for Dry Vocal Export)</p>
+          </div>
+          <label class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900 border border-studio-border text-xs font-semibold text-slate-200 cursor-pointer select-none">
+            <input id="chkCompressor" type="checkbox" checked class="w-4 h-4 rounded bg-slate-800 border-slate-600 text-violet-500 focus:ring-0" />
+            <span>Vocal Compressor</span>
+          </label>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <!-- Reverb -->
+          <div class="bg-slate-950/60 border border-studio-border/80 rounded-xl p-3">
+            <div class="flex justify-between text-xs mb-1.5">
+              <span class="text-slate-300 font-medium">Reverb</span>
+              <span id="fxReverbVal" class="font-mono text-violet-300">20%</span>
+            </div>
+            <input id="fxReverbSlider" type="range" min="0" max="100" value="20" class="w-full slider-violet" />
+          </div>
+
+          <!-- Low Cut / Bass -->
+          <div class="bg-slate-950/60 border border-studio-border/80 rounded-xl p-3">
+            <div class="flex justify-between text-xs mb-1.5">
+              <span class="text-slate-300 font-medium">Bass (Low)</span>
+              <span id="fxLowVal" class="font-mono text-violet-300">-2 dB</span>
+            </div>
+            <input id="fxLowSlider" type="range" min="-12" max="12" value="-2" step="1" class="w-full slider-violet" />
+          </div>
+
+          <!-- Mid -->
+          <div class="bg-slate-950/60 border border-studio-border/80 rounded-xl p-3">
+            <div class="flex justify-between text-xs mb-1.5">
+              <span class="text-slate-300 font-medium">Mid (Presence)</span>
+              <span id="fxMidVal" class="font-mono text-violet-300">+1 dB</span>
+            </div>
+            <input id="fxMidSlider" type="range" min="-12" max="12" value="1" step="1" class="w-full slider-violet" />
+          </div>
+
+          <!-- Treble / Air -->
+          <div class="bg-slate-950/60 border border-studio-border/80 rounded-xl p-3">
+            <div class="flex justify-between text-xs mb-1.5">
+              <span class="text-slate-300 font-medium">Treble (Air)</span>
+              <span id="fxHighVal" class="font-mono text-violet-300">+2 dB</span>
+            </div>
+            <input id="fxHighSlider" type="range" min="-12" max="12" value="2" step="1" class="w-full slider-violet" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Export Panel -->
+      <div class="bg-studio-card border border-studio-border rounded-2xl p-4 shadow-xl">
+        <h2 class="text-sm font-bold text-white mb-3">Studio WAV Export (16-bit PCM)</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <!-- Button 1: Export Dry Vocal -->
+          <button id="btnExportDry" class="group flex flex-col items-start p-3.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 transition text-left active:scale-[0.99]">
+            <div class="flex items-center justify-between w-full">
+              <span class="text-sm font-bold text-emerald-300 flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+                Export Dry Vocal (WAV)
+              </span>
+              <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200">For Applio / Kits.AI</span>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-1">Track 2 only, no FX, synced to beat timeline for clean AI voice conversion.</p>
+          </button>
+
+          <!-- Button 2: Export Final Mix -->
+          <button id="btnExportMix" class="group flex flex-col items-start p-3.5 rounded-xl bg-gradient-to-r from-cyan-500/15 to-violet-500/15 hover:from-cyan-500/25 hover:to-violet-500/25 border border-cyan-500/30 transition text-left active:scale-[0.99]">
+            <div class="flex items-center justify-between w-full">
+              <span class="text-sm font-bold text-cyan-200 flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" /></svg>
+                Export Final Mix (WAV)
+              </span>
+              <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-200">Full Song</span>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-1">Mixes Beat + Vocal with your volumes, sync offset, EQ, compressor &amp; reverb.</p>
+          </button>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- RIGHT COLUMN: Vietnamese Lyrics Teleprompter (5 cols on XL) -->
+    <aside class="xl:col-span-5 bg-studio-card border border-studio-border rounded-2xl p-4 shadow-xl flex flex-col h-[620px] xl:h-[calc(100vh-170px)] xl:sticky xl:top-[128px]">
+      <!-- Teleprompter Header & Mode Toggle -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-studio-border">
+        <div class="flex items-center gap-2">
+          <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          <h2 class="text-sm font-bold text-white">Vietnamese Lyrics</h2>
+        </div>
+
+        <!-- Mode Switcher -->
+        <div class="flex bg-slate-950 p-1 rounded-xl border border-studio-border text-xs">
+          <button id="btnModeEdit" class="px-3 py-1 rounded-lg bg-cyan-500 text-slate-950 font-semibold transition">Edit Lyrics</button>
+          <button id="btnModePrompter" class="px-3 py-1 rounded-lg text-slate-400 hover:text-white font-semibold transition">Teleprompter</button>
+        </div>
+      </div>
+
+      <!-- Teleprompter Controls (Visible in Teleprompter Mode) -->
+      <div id="prompterControls" class="hidden py-2.5 border-b border-studio-border flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div class="flex items-center gap-1.5">
+          <span class="text-slate-400">Size:</span>
+          <button id="btnFontMinus" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold border border-slate-700">A-</button>
+          <button id="btnFontPlus" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold border border-slate-700">A+</button>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <label class="flex items-center gap-1.5 text-slate-300 cursor-pointer select-none">
+            <input id="chkAutoScroll" type="checkbox" checked class="w-4 h-4 rounded bg-slate-800 border-slate-600 text-cyan-500 focus:ring-0" />
+            <span>Auto-Scroll</span>
+          </label>
+          <div class="flex items-center gap-1.5 w-28">
+            <span class="text-slate-400">Speed</span>
+            <input id="scrollSpeedSlider" type="range" min="10" max="120" value="35" class="w-full slider-cyan" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Edit Mode Textarea -->
+      <textarea id="lyricsEditor" spellcheck="false" class="flex-1 w-full mt-3 bg-slate-950/80 border border-studio-border rounded-xl p-4 text-sm leading-relaxed text-slate-200 focus:outline-none focus:border-cyan-500 resize-none font-sans" placeholder="Paste or type your Vietnamese lyrics here...">[Verse 1]
+Bạn không cần phải là thiên tài
+Bạn không cần phải tạo ra một kiệt tác
+Dùng AI để tìm cảm hứng, cứ mắc sai lầm
+Nhưng có một điều bạn không được phép làm
+Đánh cắp
+
+Làm một bài hát dở tệ
+Làm một đoạn beat dở tệ
+Làm ra thứ chẳng ai muốn nghe lại cũng chẳng sao
+Sử dụng máy móc như một công cụ
+Để thuật toán tự vận hành
+Đó vẫn là lựa chọn của bạn
+Đó vẫn là con đường của bạn
+
+[Chorus]
+Tự mình sáng tạo hoặc đừng đụng vào
+Đừng ký tên mình lên tâm huyết của người khác
+Có sự khác biệt rất rõ ràng
+Đừng giả vờ đánh đồng
+Cảm hứng là điểm khởi đầu
+Đánh cắp là dấu chấm hết
+Tự làm ra sản phẩm của mình
+Làm cho thật vang dội
+Đứng sau bảo vệ nó
+Tự hào tuyên bố đó là của bạn</textarea>
+
+      <!-- Teleprompter Display -->
+      <div id="lyricsPrompter" class="hidden flex-1 w-full mt-3 bg-slate-950 border border-studio-border rounded-xl p-6 overflow-y-auto scroll-smooth">
+        <div id="prompterText" class="whitespace-pre-wrap text-slate-100 font-medium leading-loose text-center tracking-wide" style="font-size: 22px;"></div>
+        <div class="h-48"></div> <!-- Extra bottom padding for smooth auto-scroll -->
+      </div>
+    </aside>
+
+  </main>
+
+  <!-- Studio Audio Engine & UI Logic -->
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. STATE & AUDIO CONTEXT
+      // =========================================================================
+      let audioCtx = null;
+      let instrumentalBuffer = null;
+      let vocalBuffer = null;
+      let reverbImpulseBuffer = null;
+
+      // Playback state
+      let isPlaying = false;
+      let isRecording = false;
+      let isLooping = false;
+      let playStartTimeCtx = 0;     // audioCtx.currentTime when playback started
+      let playOffsetSec = 0;        // timeline position (seconds) where playback started
+      let currentTimeSec = 0;       // current playhead position (seconds)
+      let animFrameId = null;
+
+      // Active playback nodes
+      let activeInstSource = null;
+      let activeVocalSource = null;
+      let masterGainNode = null;
+      let instGainNode = null;
+      let vocalGainNode = null;
+      let eqLowNode = null;
+      let eqMidNode = null;
+      let eqHighNode = null;
+      let compNode = null;
+      let convolverNode = null;
+      let reverbDryGain = null;
+      let reverbWetGain = null;
+      let analyserNode = null;
+
+      // Recording state
+      let mediaStream = null;
+      let mediaRecorder = null;
+      let recordedChunks = [];
+      let micAnalyserNode = null;
+      let micSourceNode = null;
+      let recordStartTimelineSec = 0;
+
+      // Mixer parameters
+      const state = {
+        instVol: 1.0,
+        instMute: false,
+        instSolo: false,
+        vocalVol: 1.0,
+        vocalMute: false,
+        vocalSolo: false,
+        syncOffsetMs: 0, // -500 to +500
+        reverbMix: 0.20,
+        eqLow: -2,
+        eqMid: 1,
+        eqHigh: 2,
+        compressorOn: true,
+        prompterMode: false,
+        prompterFontSize: 22,
+      };
+
+      // =========================================================================
+      // 2. DOM ELEMENTS
+      // =========================================================================
+      const el = {
+        btnPlayPause: document.getElementById('btnPlayPause'),
+        iconPlay: document.getElementById('iconPlay'),
+        iconPause: document.getElementById('iconPause'),
+        playPauseLabel: document.getElementById('playPauseLabel'),
+        btnStop: document.getElementById('btnStop'),
+        btnRecord: document.getElementById('btnRecord'),
+        recDot: document.getElementById('recDot'),
+        recordLabel: document.getElementById('recordLabel'),
+        btnLoop: document.getElementById('btnLoop'),
+        chkCountdown: document.getElementById('chkCountdown'),
+        timeCurrent: document.getElementById('timeCurrent'),
+        timeTotal: document.getElementById('timeTotal'),
+        globalScrubber: document.getElementById('globalScrubber'),
+        vuMeterBar: document.getElementById('vuMeterBar'),
+
+        instDropZone: document.getElementById('instDropZone'),
+        instFileInput: document.getElementById('instFileInput'),
+        instFileName: document.getElementById('instFileName'),
+        instCanvas: document.getElementById('instCanvas'),
+        instEmptyState: document.getElementById('instEmptyState'),
+        instVolSlider: document.getElementById('instVolSlider'),
+        instVolVal: document.getElementById('instVolVal'),
+        btnInstMute: document.getElementById('btnInstMute'),
+        btnInstSolo: document.getElementById('btnInstSolo'),
+
+        vocalDropZone: document.getElementById('vocalDropZone'),
+        vocalFileInput: document.getElementById('vocalFileInput'),
+        vocalFileName: document.getElementById('vocalFileName'),
+        vocalCanvas: document.getElementById('vocalCanvas'),
+        vocalEmptyState: document.getElementById('vocalEmptyState'),
+        vocalVolSlider: document.getElementById('vocalVolSlider'),
+        vocalVolVal: document.getElementById('vocalVolVal'),
+        btnVocalMute: document.getElementById('btnVocalMute'),
+        btnVocalSolo: document.getElementById('btnVocalSolo'),
+        btnClearVocal: document.getElementById('btnClearVocal'),
+
+        syncOffsetSlider: document.getElementById('syncOffsetSlider'),
+        syncOffsetVal: document.getElementById('syncOffsetVal'),
+        btnSyncMinus: document.getElementById('btnSyncMinus'),
+        btnSyncReset: document.getElementById('btnSyncReset'),
+        btnSyncPlus: document.getElementById('btnSyncPlus'),
+
+        micSelect: document.getElementById('micSelect'),
+        chkRawMic: document.getElementById('chkRawMic'),
+
+        chkCompressor: document.getElementById('chkCompressor'),
+        fxReverbSlider: document.getElementById('fxReverbSlider'),
+        fxReverbVal: document.getElementById('fxReverbVal'),
+        fxLowSlider: document.getElementById('fxLowSlider'),
+        fxLowVal: document.getElementById('fxLowVal'),
+        fxMidSlider: document.getElementById('fxMidSlider'),
+        fxMidVal: document.getElementById('fxMidVal'),
+        fxHighSlider: document.getElementById('fxHighSlider'),
+        fxHighVal: document.getElementById('fxHighVal'),
+
+        btnExportDry: document.getElementById('btnExportDry'),
+        btnExportMix: document.getElementById('btnExportMix'),
+
+        btnModeEdit: document.getElementById('btnModeEdit'),
+        btnModePrompter: document.getElementById('btnModePrompter'),
+        prompterControls: document.getElementById('prompterControls'),
+        btnFontMinus: document.getElementById('btnFontMinus'),
+        btnFontPlus: document.getElementById('btnFontPlus'),
+        chkAutoScroll: document.getElementById('chkAutoScroll'),
+        scrollSpeedSlider: document.getElementById('scrollSpeedSlider'),
+        lyricsEditor: document.getElementById('lyricsEditor'),
+        lyricsPrompter: document.getElementById('lyricsPrompter'),
+        prompterText: document.getElementById('prompterText'),
+
+        countdownOverlay: document.getElementById('countdownOverlay'),
+        countdownNumber: document.getElementById('countdownNumber'),
+        toastContainer: document.getElementById('toastContainer'),
+      };
+
+      // =========================================================================
+      // 3. UTILITIES (Toast, Time Formatting, AudioContext Init)
+      // =========================================================================
+      function showToast(message, type = 'info') {
+        const colors = {
+          info: 'bg-slate-900 border-cyan-500/40 text-cyan-200',
+          success: 'bg-slate-900 border-emerald-500/40 text-emerald-200',
+          error: 'bg-slate-900 border-red-500/40 text-red-200',
+          warn: 'bg-slate-900 border-amber-500/40 text-amber-200',
+        };
+        const toast = document.createElement('div');
+        toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-xl text-xs font-medium transition-all duration-300 opacity-0 translate-y-2 ${colors[type] || colors.info}`;
+        toast.textContent = message;
+        el.toastContainer.appendChild(toast);
+
+        requestAnimationFrame(() => {
+          toast.classList.remove('opacity-0', 'translate-y-2');
+        });
+        setTimeout(() => {
+          toast.classList.add('opacity-0', 'translate-y-2');
+          setTimeout(() => toast.remove(), 300);
+        }, 3800);
+      }
+
+      function formatTime(sec) {
+        if (!isFinite(sec) || sec < 0) sec = 0;
+        const mins = Math.floor(sec / 60);
+        const secs = Math.floor(sec % 60);
+        const tenths = Math.floor((sec % 1) * 10);
+        return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${tenths}`;
+      }
+
+      function getTotalDuration() {
+        const instDur = instrumentalBuffer ? instrumentalBuffer.duration : 0;
+        const vocalDur = vocalBuffer ? Math.max(0, vocalBuffer.duration + (state.syncOffsetMs / 1000)) : 0;
+        return Math.max(instDur, vocalDur);
+      }
+
+      function ensureAudioContext() {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AudioContextClass();
+          reverbImpulseBuffer = createStereoImpulseResponse(audioCtx, 2.2, 2.5);
+          setupLiveMixerGraph();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        return audioCtx;
+      }
+
+      /**
+       * Procedurally generates a smooth stereo studio reverb impulse response.
+       */
+      function createStereoImpulseResponse(ctx, durationSec, decay) {
+        const sampleRate = ctx.sampleRate;
+        const length = Math.floor(sampleRate * durationSec);
+        const impulse = ctx.createBuffer(2, length, sampleRate);
+        for (let ch = 0; ch < 2; ch++) {
+          const channelData = impulse.getChannelData(ch);
+          for (let i = 0; i < length; i++) {
+            const n = i / length;
+            // Smooth exponential decay with gentle stereo decorrelation
+            channelData[i] = (Math.random() * 2 - 1) * Math.pow(1 - n, decay);
+          }
+        }
+        return impulse;
+      }
+
+      /**
+       * Builds the persistent live playback mixer & vocal FX chain.
+       */
+      function setupLiveMixerGraph() {
+        masterGainNode = audioCtx.createGain();
+        analyserNode = audioCtx.createAnalyser();
+        analyserNode.fftSize = 256;
+
+        instGainNode = audioCtx.createGain();
+        vocalGainNode = audioCtx.createGain();
+
+        // 3-Band Vocal EQ
+        eqLowNode = audioCtx.createBiquadFilter();
+        eqLowNode.type = 'lowshelf';
+        eqLowNode.frequency.value = 180;
+
+        eqMidNode = audioCtx.createBiquadFilter();
+        eqMidNode.type = 'peaking';
+        eqMidNode.frequency.value = 2400;
+        eqMidNode.Q.value = 1.0;
+
+        eqHighNode = audioCtx.createBiquadFilter();
+        eqHighNode.type = 'highshelf';
+        eqHighNode.frequency.value = 8000;
+
+        // Compressor
+        compNode = audioCtx.createDynamicsCompressor();
+        compNode.threshold.value = -18;
+        compNode.knee.value = 18;
+        compNode.ratio.value = 4;
+        compNode.attack.value = 0.005;
+        compNode.release.value = 0.15;
+
+        // Reverb Wet/Dry
+        convolverNode = audioCtx.createConvolver();
+        convolverNode.buffer = reverbImpulseBuffer;
+        reverbDryGain = audioCtx.createGain();
+        reverbWetGain = audioCtx.createGain();
+
+        // Connect Track 1
+        instGainNode.connect(masterGainNode);
+
+        // Connect Track 2 FX Chain: eqLow -> eqMid -> eqHigh -> (comp) -> wet/dry -> vocalGain -> master
+        eqLowNode.connect(eqMidNode);
+        eqMidNode.connect(eqHighNode);
+        eqHighNode.connect(compNode);
+
+        compNode.connect(reverbDryGain);
+        compNode.connect(convolverNode);
+        convolverNode.connect(reverbWetGain);
+
+        reverbDryGain.connect(vocalGainNode);
+        reverbWetGain.connect(vocalGainNode);
+        vocalGainNode.connect(masterGainNode);
+
+        masterGainNode.connect(analyserNode);
+        analyserNode.connect(audioCtx.destination);
+
+        updateMixerParams();
+      }
+
+      function updateMixerParams() {
+        if (!audioCtx || !instGainNode) return;
+        const now = audioCtx.currentTime;
+
+        // Mute / Solo Logic
+        const instEffective = (state.instMute || (state.vocalSolo && !state.instSolo)) ? 0 : state.instVol;
+        const vocalEffective = (state.vocalMute || (state.instSolo && !state.vocalSolo)) ? 0 : state.vocalVol;
+
+        instGainNode.gain.setTargetAtTime(instEffective, now, 0.015);
+        vocalGainNode.gain.setTargetAtTime(vocalEffective, now, 0.015);
+
+        eqLowNode.gain.setTargetAtTime(state.eqLow, now, 0.02);
+        eqMidNode.gain.setTargetAtTime(state.eqMid, now, 0.02);
+        eqHighNode.gain.setTargetAtTime(state.eqHigh, now, 0.02);
+
+        // Compressor bypass by adjusting ratio/threshold smoothly
+        if (state.compressorOn) {
+          compNode.threshold.setTargetAtTime(-18, now, 0.02);
+          compNode.ratio.setTargetAtTime(4, now, 0.02);
+        } else {
+          compNode.threshold.setTargetAtTime(0, now, 0.02);
+          compNode.ratio.setTargetAtTime(1, now, 0.02);
+        }
+
+        reverbWetGain.gain.setTargetAtTime(state.reverbMix, now, 0.02);
+        reverbDryGain.gain.setTargetAtTime(1 - state.reverbMix * 0.4, now, 0.02);
+      }
+
+      // =========================================================================
+      // 4. FILE LOADING & DRAG-AND-DROP
+      // =========================================================================
+      async function loadAudioFile(file, trackType) {
+        if (!file) return;
+        try {
+          ensureAudioContext();
+          showToast(`Decoding ${file.name}...`, 'info');
+          const arrayBuffer = await file.arrayBuffer();
+          const decoded = await audioCtx.decodeAudioData(arrayBuffer);
+
+          if (trackType === 'inst') {
+            instrumentalBuffer = decoded;
+            el.instFileName.textContent = file.name;
+            el.instEmptyState.classList.add('hidden');
+            showToast('Instrumental loaded!', 'success');
+          } else {
+            vocalBuffer = decoded;
+            el.vocalFileName.textContent = file.name;
+            el.vocalEmptyState.classList.add('hidden');
+            showToast('Vocal track loaded!', 'success');
+          }
+
+          if (isPlaying) stopPlayback(false);
+          updateTimeDisplay();
+          drawAllWaveforms();
+        } catch (err) {
+          console.error(err);
+          showToast('Could not decode audio file. Please use MP3, WAV, OGG, or M4A.', 'error');
+        }
+      }
+
+      function setupDropZone(zoneEl, trackType) {
+        ['dragenter', 'dragover'].forEach(evt => {
+          zoneEl.addEventListener(evt, e => {
+            e.preventDefault();
+            zoneEl.classList.add('border-cyan-400', 'bg-studio-cardHover');
+          });
+        });
+        ['dragleave', 'drop'].forEach(evt => {
+          zoneEl.addEventListener(evt, e => {
+            e.preventDefault();
+            zoneEl.classList.remove('border-cyan-400', 'bg-studio-cardHover');
+          });
+        });
+        zoneEl.addEventListener('drop', e => {
+          const file = e.dataTransfer.files[0];
+          if (file) loadAudioFile(file, trackType);
+        });
+      }
+
+      setupDropZone(el.instDropZone, 'inst');
+      setupDropZone(el.vocalDropZone, 'vocal');
+
+      el.instFileInput.addEventListener('change', e => loadAudioFile(e.target.files[0], 'inst'));
+      el.vocalFileInput.addEventListener('change', e => loadAudioFile(e.target.files[0], 'vocal'));
+
+      el.btnClearVocal.addEventListener('click', () => {
+        if (isRecording) stopRecording();
+        vocalBuffer = null;
+        el.vocalFileName.textContent = 'No vocal recorded or loaded';
+        el.vocalEmptyState.classList.remove('hidden');
+        el.vocalFileInput.value = '';
+        updateTimeDisplay();
+        drawAllWaveforms();
+        showToast('Vocal track cleared.', 'info');
+      });
+
+      // =========================================================================
+      // 5. PLAYBACK ENGINE
+      // =========================================================================
+      function startPlayback(fromSec = currentTimeSec, playVocal = true) {
+        const totalDur = getTotalDuration();
+        if (totalDur <= 0 && !isRecording) {
+          showToast('Upload an instrumental or record a vocal first.', 'warn');
+          return;
+        }
+        ensureAudioContext();
+        stopActiveSources();
+
+        if (fromSec >= totalDur && totalDur > 0) {
+          fromSec = 0;
+        }
+
+        playOffsetSec = fromSec;
+        playStartTimeCtx = audioCtx.currentTime;
+        isPlaying = true;
+        updateTransportUI();
+
+        // Schedule Track 1 (Instrumental)
+        if (instrumentalBuffer && fromSec < instrumentalBuffer.duration) {
+          activeInstSource = audioCtx.createBufferSource();
+          activeInstSource.buffer = instrumentalBuffer;
+          activeInstSource.connect(instGainNode);
+          activeInstSource.start(playStartTimeCtx, fromSec);
+        }
+
+        // Schedule Track 2 (Vocal) respecting syncOffsetMs
+        if (playVocal && vocalBuffer) {
+          const offsetSec = state.syncOffsetMs / 1000;
+          const vocalTimelineStart = offsetSec;
+          const vocalTimelineEnd = offsetSec + vocalBuffer.duration;
+
+          if (fromSec < vocalTimelineEnd) {
+            activeVocalSource = audioCtx.createBufferSource();
+            activeVocalSource.buffer = vocalBuffer;
+            activeVocalSource.connect(eqLowNode);
+
+            if (fromSec < vocalTimelineStart) {
+              // Vocal starts in the future
+              const delay = vocalTimelineStart - fromSec;
+              activeVocalSource.start(playStartTimeCtx + delay, 0);
+            } else {
+              // Playhead is already inside vocal
+              const bufferOffset = fromSec - vocalTimelineStart;
+              activeVocalSource.start(playStartTimeCtx, bufferOffset);
+            }
+          }
+        }
+
+        startAnimationLoop();
+      }
+
+      function stopActiveSources() {
+        try {
+          if (activeInstSource) {
+            activeInstSource.stop();
+            activeInstSource.disconnect();
+            activeInstSource = null;
+          }
+        } catch (_) {}
+        try {
+          if (activeVocalSource) {
+            activeVocalSource.stop();
+            activeVocalSource.disconnect();
+            activeVocalSource = null;
+          }
+        } catch (_) {}
+      }
+
+      function pausePlayback() {
+        if (!isPlaying) return;
+        currentTimeSec = playOffsetSec + (audioCtx.currentTime - playStartTimeCtx);
+        stopActiveSources();
+        isPlaying = false;
+        updateTransportUI();
+        if (!isRecording) stopAnimationLoop();
+      }
+
+      function stopPlayback(resetToZero = true) {
+        if (isRecording) stopRecording();
+        stopActiveSources();
+        isPlaying = false;
+        if (resetToZero) {
+          currentTimeSec = 0;
+          el.lyricsPrompter.scrollTop = 0;
+        }
+        updateTransportUI();
+        updateTimeDisplay();
+        drawAllWaveforms();
+        stopAnimationLoop();
+        el.vuMeterBar.style.width = '0%';
+      }
+
+      function seekTo(newSec) {
+        const total = getTotalDuration();
+        currentTimeSec = Math.max(0, Math.min(newSec, total));
+        updateTimeDisplay();
+        drawAllWaveforms();
+        if (isPlaying && !isRecording) {
+          startPlayback(currentTimeSec, true);
+        }
+      }
+
+      function updateTransportUI() {
+        if (isPlaying) {
+          el.iconPlay.classList.add('hidden');
+          el.iconPause.classList.remove('hidden');
+          el.playPauseLabel.textContent = 'Pause';
+        } else {
+          el.iconPlay.classList.remove('hidden');
+          el.iconPause.classList.add('hidden');
+          el.playPauseLabel.textContent = 'Play';
+        }
+      }
+
+      el.btnPlayPause.addEventListener('click', () => {
+        if (isRecording) return;
+        if (isPlaying) pausePlayback();
+        else startPlayback(currentTimeSec, true);
+      });
+
+      el.btnStop.addEventListener('click', () => stopPlayback(true));
+
+      el.btnLoop.addEventListener('click', () => {
+        isLooping = !isLooping;
+        el.btnLoop.classList.toggle('bg-cyan-500/20', isLooping);
+        el.btnLoop.classList.toggle('text-cyan-300', isLooping);
+        el.btnLoop.classList.toggle('border-cyan-500/40', isLooping);
+      });
+
+      el.globalScrubber.addEventListener('input', e => {
+        const total = getTotalDuration();
+        if (total <= 0) return;
+        const target = (Number(e.target.value) / 1000) * total;
+        seekTo(target);
+      });
+
+      // =========================================================================
+      // 6. MICROPHONE ENUMERATION & RECORDING ENGINE
+      // =========================================================================
+      async function refreshMicrophones() {
+        try {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+          const devices = await navigator.mediaDevices.enumerateDevices();
+          const audioInputs = devices.filter(d => d.kind === 'audioinput');
+          const prevVal = el.micSelect.value;
+          el.micSelect.innerHTML = '<option value="">Default Microphone</option>';
+          audioInputs.forEach((dev, idx) => {
+            const opt = document.createElement('option');
+            opt.value = dev.deviceId;
+            opt.textContent = dev.label || `Microphone ${idx + 1}`;
+            el.micSelect.appendChild(opt);
+          });
+          if (prevVal) el.micSelect.value = prevVal;
+        } catch (err) {
+          console.warn('Could not enumerate microphones:', err);
+        }
+      }
+      refreshMicrophones();
+
+      async function runCountdown() {
+        el.countdownOverlay.classList.remove('hidden');
+        el.countdownOverlay.classList.add('flex');
+        for (let i = 3; i >= 1; i--) {
+          el.countdownNumber.textContent = i;
+          await new Promise(r => setTimeout(r, 850));
+        }
+        el.countdownOverlay.classList.add('hidden');
+        el.countdownOverlay.classList.remove('flex');
+      }
+
+      async function startRecording() {
+        try {
+          ensureAudioContext();
+          if (isPlaying) pausePlayback();
+
+          const rawMode = el.chkRawMic.checked;
+          const constraints = {
+            audio: {
+              deviceId: el.micSelect.value ? { exact: el.micSelect.value } : undefined,
+              echoCancellation: !rawMode,
+              autoGainControl: !rawMode,
+              noiseSuppression: !rawMode,
+            }
+          };
+
+          mediaStream = await navigator.mediaDevices.getUserMedia(constraints);
+          // Refresh labels now that permission is granted
+          refreshMicrophones();
+
+          // Optional 3s countdown
+          if (el.chkCountdown.checked) {
+            await runCountdown();
+          }
+
+          // Setup Mic Analyser for live VU meter
+          micSourceNode = audioCtx.createMediaStreamSource(mediaStream);
+          micAnalyserNode = audioCtx.createAnalyser();
+          micAnalyserNode.fftSize = 256;
+          micSourceNode.connect(micAnalyserNode);
+
+          // Choose best supported MIME type
+          const mimeTypes = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
+          let chosenMime = '';
+          for (const m of mimeTypes) {
+            if (MediaRecorder.isTypeSupported(m)) {
+              chosenMime = m;
+              break;
+            }
+          }
+
+          recordedChunks = [];
+          mediaRecorder = new MediaRecorder(mediaStream, chosenMime ? { mimeType: chosenMime } : undefined);
+          mediaRecorder.ondataavailable = e => {
+            if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+          };
+          mediaRecorder.onstop = handleRecordingComplete;
+
+          // Start from 0:00 if at end
+          const totalDur = getTotalDuration();
+          if (totalDur > 0 && currentTimeSec >= totalDur - 0.1) {
+            currentTimeSec = 0;
+          }
+          recordStartTimelineSec = currentTimeSec;
+
+          isRecording = true;
+          el.btnRecord.classList.add('recording-pulse', 'bg-red-500');
+          el.recordLabel.textContent = 'Stop Rec';
+
+          mediaRecorder.start();
+          // Play instrumental in sync (without playing old vocal)
+          if (instrumentalBuffer) {
+            startPlayback(currentTimeSec, false);
+          } else {
+            playOffsetSec = currentTimeSec;
+            playStartTimeCtx = audioCtx.currentTime;
+            isPlaying = true;
+            startAnimationLoop();
+          }
+
+          showToast('Recording started! Sing into your mic.', 'info');
+        } catch (err) {
+          console.error(err);
+          showToast('Microphone access denied or unavailable.', 'error');
+          cleanupRecordingStream();
+        }
+      }
+
+      function stopRecording() {
+        if (!isRecording) return;
+        isRecording = false;
+        el.btnRecord.classList.remove('recording-pulse', 'bg-red-500');
+        el.recordLabel.textContent = 'Record';
+
+        stopActiveSources();
+        isPlaying = false;
+        updateTransportUI();
+
+        if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+          mediaRecorder.stop();
+        }
+        cleanupRecordingStream();
+      }
+
+      function cleanupRecordingStream() {
+        if (micSourceNode) {
+          try { micSourceNode.disconnect(); } catch (_) {}
+          micSourceNode = null;
+        }
+        micAnalyserNode = null;
+        if (mediaStream) {
+          mediaStream.getTracks().forEach(t => t.stop());
+          mediaStream = null;
+        }
+      }
+
+      async function handleRecordingComplete() {
+        try {
+          const blob = new Blob(recordedChunks, { type: recordedChunks[0]?.type || 'audio/webm' });
+          const arrayBuffer = await blob.arrayBuffer();
+          const decoded = await audioCtx.decodeAudioData(arrayBuffer);
+
+          // If recording started mid-song, pad leading silence so it aligns naturally at 0:00
+          if (recordStartTimelineSec > 0.05) {
+            const padSamples = Math.floor(recordStartTimelineSec * decoded.sampleRate);
+            const padded = audioCtx.createBuffer(decoded.numberOfChannels, padSamples + decoded.length, decoded.sampleRate);
+            for (let ch = 0; ch < decoded.numberOfChannels; ch++) {
+              padded.getChannelData(ch).set(decoded.getChannelData(ch), padSamples);
+            }
+            vocalBuffer = padded;
+          } else {
+            vocalBuffer = decoded;
+          }
+
+          el.vocalFileName.textContent = `Guide Vocal (${formatTime(vocalBuffer.duration)})`;
+          el.vocalEmptyState.classList.add('hidden');
+          currentTimeSec = 0;
+          updateTimeDisplay();
+          drawAllWaveforms();
+          showToast('Guide vocal recorded! Adjust Sync Offset if needed, or Export Dry WAV.', 'success');
+        } catch (err) {
+          console.error(err);
+          showToast('Error processing recorded vocal.', 'error');
+        }
+      }
+
+      el.btnRecord.addEventListener('click', () => {
+        if (isRecording) stopRecording();
+        else startRecording();
+      });
+
+      // =========================================================================
+      // 7. WAVEFORM VISUALIZATION & INTERACTIVE SEEKING
+      // =========================================================================
+      function drawWaveform(canvas, buffer, color, offsetSec = 0) {
+        const dpr = window.devicePixelRatio || 1;
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width === 0 || rect.height === 0) return;
+
+        canvas.width = Math.floor(rect.width * dpr);
+        canvas.height = Math.floor(rect.height * dpr);
+        const ctx = canvas.getContext('2d');
+        ctx.scale(dpr, dpr);
+
+        const width = rect.width;
+        const height = rect.height;
+        const midY = height / 2;
+
+        // Clear background
+        ctx.clearRect(0, 0, width, height);
+
+        // Subtle center line
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.15)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(0, midY);
+        ctx.lineTo(width, midY);
+        ctx.stroke();
+
+        const totalDur = getTotalDuration();
+        if (buffer && totalDur > 0) {
+          const data = buffer.getChannelData(0);
+          const startX = (offsetSec / totalDur) * width;
+          const trackWidth = (buffer.duration / totalDur) * width;
+          const samplesPerPixel = Math.max(1, Math.floor(data.length / Math.max(1, trackWidth)));
+
+          ctx.fillStyle = color;
+          for (let px = 0; px < trackWidth; px++) {
+            const drawX = startX + px;
+            if (drawX < 0 || drawX > width) continue;
+
+            const sampleIdx = Math.floor(px * samplesPerPixel);
+            let min = 1.0, max = -1.0;
+            const endIdx = Math.min(data.length, sampleIdx + samplesPerPixel);
+            for (let j = sampleIdx; j < endIdx; j++) {
+              const val = data[j];
+              if (val < min) min = val;
+              if (val > max) max = val;
+            }
+            const ampTop = midY + min * (midY * 0.88);
+            const ampBot = midY + max * (midY * 0.88);
+            const barH = Math.max(1.5, ampBot - ampTop);
+            ctx.fillRect(drawX, ampTop, 1.5, barH);
+          }
+        }
+
+        // Draw Playhead
+        if (totalDur > 0) {
+          const playX = Math.max(0, Math.min(width, (currentTimeSec / totalDur) * width));
+          ctx.strokeStyle = isRecording ? '#ef4444' : '#f8fafc';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(playX, 0);
+          ctx.lineTo(playX, height);
+          ctx.stroke();
+        }
+      }
+
+      function drawAllWaveforms() {
+        drawWaveform(el.instCanvas, instrumentalBuffer, '#22d3ee', 0);
+        drawWaveform(el.vocalCanvas, vocalBuffer, '#34d399', state.syncOffsetMs / 1000);
+      }
+
+      function attachCanvasSeek(canvas) {
+        const handlePointer = e => {
+          const total = getTotalDuration();
+          if (total <= 0 || isRecording) return;
+          const rect = canvas.getBoundingClientRect();
+          const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+          const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+          seekTo(ratio * total);
+        };
+        canvas.addEventListener('mousedown', handlePointer);
+        canvas.addEventListener('touchstart', handlePointer, { passive: true });
+      }
+
+      attachCanvasSeek(el.instCanvas);
+      attachCanvasSeek(el.vocalCanvas);
+      window.addEventListener('resize', drawAllWaveforms);
+
+      // =========================================================================
+      // 8. ANIMATION LOOP (Playhead, VU Meter, Teleprompter Auto-Scroll)
+      // =========================================================================
+      let lastFrameTime = performance.now();
+
+      function startAnimationLoop() {
+        if (animFrameId) cancelAnimationFrame(animFrameId);
+        lastFrameTime = performance.now();
+
+        function tick(now) {
+          const dt = (now - lastFrameTime) / 1000;
+          lastFrameTime = now;
+
+          if (isPlaying && audioCtx) {
+            currentTimeSec = playOffsetSec + (audioCtx.currentTime - playStartTimeCtx);
+            const totalDur = getTotalDuration();
+
+            if (!isRecording && totalDur > 0 && currentTimeSec >= totalDur) {
+              if (isLooping) {
+                startPlayback(0, true);
+                return;
+              } else {
+                stopPlayback(true);
+                return;
+              }
+            }
+
+            updateTimeDisplay();
+            drawAllWaveforms();
+
+            // Teleprompter auto-scroll
+            if (state.prompterMode && el.chkAutoScroll.checked) {
+              const speedPxPerSec = Number(el.scrollSpeedSlider.value);
+              el.lyricsPrompter.scrollTop += speedPxPerSec * dt;
+            }
+          }
+
+          // Live VU Meter
+          const activeAnalyser = isRecording ? micAnalyserNode : analyserNode;
+          if (activeAnalyser && (isPlaying || isRecording)) {
+            const buf = new Uint8Array(activeAnalyser.frequencyBinCount);
+            activeAnalyser.getByteTimeDomainData(buf);
+            let sumSq = 0;
+            for (let i = 0; i < buf.length; i++) {
+              const v = (buf[i] - 128) / 128;
+              sumSq += v * v;
+            }
+            const rms = Math.sqrt(sumSq / buf.length);
+            const pct = Math.min(100, Math.round(rms * 280));
+            el.vuMeterBar.style.width = `${pct}%`;
+          } else {
+            el.vuMeterBar.style.width = '0%';
+          }
+
+          if (isPlaying || isRecording) {
+            animFrameId = requestAnimationFrame(tick);
+          }
+        }
+        animFrameId = requestAnimationFrame(tick);
+      }
+
+      function stopAnimationLoop() {
+        if (animFrameId) {
+          cancelAnimationFrame(animFrameId);
+          animFrameId = null;
+        }
+      }
+
+      function updateTimeDisplay() {
+        const total = getTotalDuration();
+        el.timeCurrent.textContent = formatTime(currentTimeSec);
+        el.timeTotal.textContent = formatTime(total);
+        el.globalScrubber.value = total > 0 ? Math.round((currentTimeSec / total) * 1000) : 0;
+      }
+
+      // =========================================================================
+      // 9. MIXER, SYNC OFFSET & FX CONTROLS
+      // =========================================================================
+      el.instVolSlider.addEventListener('input', e => {
+        state.instVol = Number(e.target.value) / 100;
+        el.instVolVal.textContent = `${e.target.value}%`;
+        updateMixerParams();
+      });
+
+      el.vocalVolSlider.addEventListener('input', e => {
+        state.vocalVol = Number(e.target.value) / 100;
+        el.vocalVolVal.textContent = `${e.target.value}%`;
+        updateMixerParams();
+      });
+
+      function updateMuteSoloButtons() {
+        el.btnInstMute.classList.toggle('bg-red-500/25', state.instMute);
+        el.btnInstMute.classList.toggle('text-red-300', state.instMute);
+        el.btnInstSolo.classList.toggle('bg-amber-500/25', state.instSolo);
+        el.btnInstSolo.classList.toggle('text-amber-300', state.instSolo);
+
+        el.btnVocalMute.classList.toggle('bg-red-500/25', state.vocalMute);
+        el.btnVocalMute.classList.toggle('text-red-300', state.vocalMute);
+        el.btnVocalSolo.classList.toggle('bg-amber-500/25', state.vocalSolo);
+        el.btnVocalSolo.classList.toggle('text-amber-300', state.vocalSolo);
+      }
+
+      el.btnInstMute.addEventListener('click', () => { state.instMute = !state.instMute; updateMuteSoloButtons(); updateMixerParams(); });
+      el.btnInstSolo.addEventListener('click', () => { state.instSolo = !state.instSolo; updateMuteSoloButtons(); updateMixerParams(); });
+      el.btnVocalMute.addEventListener('click', () => { state.vocalMute = !state.vocalMute; updateMuteSoloButtons(); updateMixerParams(); });
+      el.btnVocalSolo.addEventListener('click', () => { state.vocalSolo = !state.vocalSolo; updateMuteSoloButtons(); updateMixerParams(); });
+
+      function setSyncOffset(ms) {
+        state.syncOffsetMs = Math.max(-500, Math.min(500, ms));
+        el.syncOffsetSlider.value = state.syncOffsetMs;
+        el.syncOffsetVal.textContent = `${state.syncOffsetMs > 0 ? '+' : ''}${state.syncOffsetMs} ms`;
+        drawAllWaveforms();
+        if (isPlaying && !isRecording) {
+          startPlayback(currentTimeSec, true);
+        }
+      }
+
+      el.syncOffsetSlider.addEventListener('input', e => setSyncOffset(Number(e.target.value)));
+      el.btnSyncMinus.addEventListener('click', () => setSyncOffset(state.syncOffsetMs - 10));
+      el.btnSyncPlus.addEventListener('click', () => setSyncOffset(state.syncOffsetMs + 10));
+      el.btnSyncReset.addEventListener('click', () => setSyncOffset(0));
+
+      // FX Sliders
+      el.fxReverbSlider.addEventListener('input', e => {
+        state.reverbMix = Number(e.target.value) / 100;
+        el.fxReverbVal.textContent = `${e.target.value}%`;
+        updateMixerParams();
+      });
+      el.fxLowSlider.addEventListener('input', e => {
+        state.eqLow = Number(e.target.value);
+        el.fxLowVal.textContent = `${state.eqLow > 0 ? '+' : ''}${state.eqLow} dB`;
+        updateMixerParams();
+      });
+      el.fxMidSlider.addEventListener('input', e => {
+        state.eqMid = Number(e.target.value);
+        el.fxMidVal.textContent = `${state.eqMid > 0 ? '+' : ''}${state.eqMid} dB`;
+        updateMixerParams();
+      });
+      el.fxHighSlider.addEventListener('input', e => {
+        state.eqHigh = Number(e.target.value);
+        el.fxHighVal.textContent = `${state.eqHigh > 0 ? '+' : ''}${state.eqHigh} dB`;
+        updateMixerParams();
+      });
+      el.chkCompressor.addEventListener('change', e => {
+        state.compressorOn = e.target.checked;
+        updateMixerParams();
+      });
+
+      // =========================================================================
+      // 10. TELEPROMPTER CONTROLS
+      // =========================================================================
+      function setLyricsMode(prompter) {
+        state.prompterMode = prompter;
+        if (prompter) {
+          el.prompterText.textContent = el.lyricsEditor.value;
+          el.lyricsEditor.classList.add('hidden');
+          el.lyricsPrompter.classList.remove('hidden');
+          el.prompterControls.classList.remove('hidden');
+          el.btnModePrompter.className = 'px-3 py-1 rounded-lg bg-cyan-500 text-slate-950 font-semibold transition';
+          el.btnModeEdit.className = 'px-3 py-1 rounded-lg text-slate-400 hover:text-white font-semibold transition';
+        } else {
+          el.lyricsEditor.classList.remove('hidden');
+          el.lyricsPrompter.classList.add('hidden');
+          el.prompterControls.classList.add('hidden');
+          el.btnModeEdit.className = 'px-3 py-1 rounded-lg bg-cyan-500 text-slate-950 font-semibold transition';
+          el.btnModePrompter.className = 'px-3 py-1 rounded-lg text-slate-400 hover:text-white font-semibold transition';
+        }
+      }
+
+      el.btnModeEdit.addEventListener('click', () => setLyricsMode(false));
+      el.btnModePrompter.addEventListener('click', () => setLyricsMode(true));
+
+      el.btnFontMinus.addEventListener('click', () => {
+        state.prompterFontSize = Math.max(14, state.prompterFontSize - 2);
+        el.prompterText.style.fontSize = `${state.prompterFontSize}px`;
+      });
+      el.btnFontPlus.addEventListener('click', () => {
+        state.prompterFontSize = Math.min(44, state.prompterFontSize + 2);
+        el.prompterText.style.fontSize = `${state.prompterFontSize}px`;
+      });
+
+      // =========================================================================
+      // 11. OFFLINE WAV RENDERING (Dry Vocal & Final Mix)
+      // =========================================================================
+      function encodeWav16Bit(audioBuffer) {
+        const numChannels = audioBuffer.numberOfChannels;
+        const sampleRate = audioBuffer.sampleRate;
+        const length = audioBuffer.length;
+        const bytesPerSample = 2;
+        const blockAlign = numChannels * bytesPerSample;
+        const dataSize = length * blockAlign;
+        const buffer = new ArrayBuffer(44 + dataSize);
+        const view = new DataView(buffer);
+
+        const writeStr = (offset, str) => {
+          for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+        };
+
+        writeStr(0, 'RIFF');
+        view.setUint32(4, 36 + dataSize, true);
+        writeStr(8, 'WAVE');
+        writeStr(12, 'fmt ');
+        view.setUint32(16, 16, true);           // PCM chunk size
+        view.setUint16(20, 1, true);            // PCM format
+        view.setUint16(22, numChannels, true);
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, sampleRate * blockAlign, true);
+        view.setUint16(32, blockAlign, true);
+        view.setUint16(34, 16, true);           // 16-bit
+        writeStr(36, 'data');
+        view.setUint32(40, dataSize, true);
+
+        const channels = [];
+        for (let ch = 0; ch < numChannels; ch++) {
+          channels.push(audioBuffer.getChannelData(ch));
+        }
+
+        let offset = 44;
+        for (let i = 0; i < length; i++) {
+          for (let ch = 0; ch < numChannels; ch++) {
+            const sample = Math.max(-1, Math.min(1, channels[ch][i]));
+            view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7FFF, true);
+            offset += 2;
+          }
+        }
+        return new Blob([buffer], { type: 'audio/wav' });
+      }
+
+      function triggerDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 2000);
+      }
+
+      async function exportAudio(mode) {
+        try {
+          if (mode === 'dry' && !vocalBuffer) {
+            showToast('Record or load a vocal track first before exporting Dry Vocal.', 'warn');
+            return;
+          }
+          if (mode === 'mix' && !instrumentalBuffer && !vocalBuffer) {
+            showToast('Load an instrumental or vocal track first.', 'warn');
+            return;
+          }
+
+          showToast(mode === 'dry' ? 'Rendering Dry Vocal WAV...' : 'Rendering Final Mix WAV...', 'info');
+
+          const sampleRate = 44100;
+          const totalDur = Math.max(0.5, getTotalDuration());
+          const offlineCtx = new OfflineAudioContext(2, Math.ceil(totalDur * sampleRate), sampleRate);
+          const offsetSec = state.syncOffsetMs / 1000;
+
+          if (mode === 'dry') {
+            // Track 2 ONLY, NO FX, synced to timeline
+            const src = offlineCtx.createBufferSource();
+            src.buffer = vocalBuffer;
+            src.connect(offlineCtx.destination);
+            if (offsetSec >= 0) {
+              src.start(offsetSec, 0);
+            } else {
+              src.start(0, Math.abs(offsetSec));
+            }
+          } else {
+            // FULL MIX: Track 1 + Track 2 with volumes, mute/solo, EQ, Compressor, Reverb
+            const instEffective = (state.instMute || (state.vocalSolo && !state.instSolo)) ? 0 : state.instVol;
+            const vocalEffective = (state.vocalMute || (state.instSolo && !state.vocalSolo)) ? 0 : state.vocalVol;
+
+            if (instrumentalBuffer && instEffective > 0) {
+              const instSrc = offlineCtx.createBufferSource();
+              instSrc.buffer = instrumentalBuffer;
+              const instGain = offlineCtx.createGain();
+              instGain.gain.value = instEffective;
+              instSrc.connect(instGain);
+              instGain.connect(offlineCtx.destination);
+              instSrc.start(0, 0);
+            }
+
+            if (vocalBuffer && vocalEffective > 0) {
+              const vSrc = offlineCtx.createBufferSource();
+              vSrc.buffer = vocalBuffer;
+
+              const low = offlineCtx.createBiquadFilter();
+              low.type = 'lowshelf';
+              low.frequency.value = 180;
+              low.gain.value = state.eqLow;
+
+              const mid = offlineCtx.createBiquadFilter();
+              mid.type = 'peaking';
+              mid.frequency.value = 2400;
+              mid.Q.value = 1.0;
+              mid.gain.value = state.eqMid;
+
+              const high = offlineCtx.createBiquadFilter();
+              high.type = 'highshelf';
+              high.frequency.value = 8000;
+              high.gain.value = state.eqHigh;
+
+              const comp = offlineCtx.createDynamicsCompressor();
+              comp.threshold.value = state.compressorOn ? -18 : 0;
+              comp.knee.value = 18;
+              comp.ratio.value = state.compressorOn ? 4 : 1;
+              comp.attack.value = 0.005;
+              comp.release.value = 0.15;
+
+              const conv = offlineCtx.createConvolver();
+              conv.buffer = createStereoImpulseResponse(offlineCtx, 2.2, 2.5);
+
+              const dryG = offlineCtx.createGain();
+              dryG.gain.value = 1 - state.reverbMix * 0.4;
+
+              const wetG = offlineCtx.createGain();
+              wetG.gain.value = state.reverbMix;
+
+              const vGain = offlineCtx.createGain();
+              vGain.gain.value = vocalEffective;
+
+              vSrc.connect(low);
+              low.connect(mid);
+              mid.connect(high);
+              high.connect(comp);
+              comp.connect(dryG);
+              comp.connect(conv);
+              conv.connect(wetG);
+              dryG.connect(vGain);
+              wetG.connect(vGain);
+              vGain.connect(offlineCtx.destination);
+
+              if (offsetSec >= 0) {
+                vSrc.start(offsetSec, 0);
+              } else {
+                vSrc.start(0, Math.abs(offsetSec));
+              }
+            }
+          }
+
+          const renderedBuffer = await offlineCtx.startRendering();
+          const wavBlob = encodeWav16Bit(renderedBuffer);
+          const filename = mode === 'dry' ? 'guide_vocal_dry_for_AI.wav' : 'remix_final_mix.wav';
+          triggerDownload(wavBlob, filename);
+          showToast(`Exported ${filename}!`, 'success');
+        } catch (err) {
+          console.error(err);
+          showToast('Export failed. Please try again.', 'error');
+        }
+      }
+
+      el.btnExportDry.addEventListener('click', () => exportAudio('dry'));
+      el.btnExportMix.addEventListener('click', () => exportAudio('mix'));
+
+      // Initial render
+      drawAllWaveforms();
+      updateTimeDisplay();
+    })();
+  </script>
+</body>
+</html>
